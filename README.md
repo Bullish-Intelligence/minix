@@ -17,6 +17,15 @@ home, switches to it, checks the units, and saves the files in one commit. The f
 evaluation when `home.json` does not match `home.py`. So a check that evaluates the home fails after an edit of
 `home.py` until the generated files are new.
 
+To make one flake input use a root input, add `minix-follows.json` beside `home.py`:
+
+```json
+{"nix-agent-config": {"pytuin": "pytuin"}}
+```
+
+The keys name the root input, its child input, and the root input to follow. Both root inputs must be declared in
+`home.py`. Minix validates the child input and writes the follows line when it compiles.
+
 `minix compile` makes the generated files and stops there. Use it where you must not change the live home, for example
 in a gitman lane:
 

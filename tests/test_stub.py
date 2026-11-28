@@ -404,3 +404,31 @@ def test_a_lock_for_another_reference_does_not_answer(tmp_path: Path) -> None:
     assert stub.locked_input_names(GIT_URL, lock_node(), store_dir=store) == frozenset({"nixpkgs"})  # real Nix
     other = "git+file:///srv/example/other"
     assert stub.locked_input_names(other, lock_node(), store_dir=store) is None  # the lock is for another URL
+
+
+def test_explicit_follows_file(tmp_path: Path) -> None:
+    source = 'Input("pytuin", "github:o/pytuin"); Input("agent", "github:o/agent")'
+    names = {"pytuin": set(), "agent": {"pytuin"}}
+    (tmp_path / "minix-follows.json").write_text('{"agent": {"pytuin": "pytuin"}}')
+    result = stub.write_stub(tmp_path, found(source), URL, input_names=names)
+    assert 'inputs.agent.inputs."pytuin".follows = "pytuin";' in result.path.read_text()
+    assert not stub.write_stub(tmp_path, found(source), URL, input_names=names).changed
+    (tmp_path / "minix-follows.json").write_text('{"agent": {"missing": "pytuin"}}')
+    with pytest.raises(ValueError, match="unknown input"):
+        stub.write_stub(tmp_path, found(source), URL, input_names=names)
+
+
+@pytest.mark.parametrize(
+    "data, message",
+    [
+        ("[]", "must contain an object"),
+        ('{"missing": {"pytuin": "pytuin"}}', "invalid follows owner"),
+        ('{"agent": {"nixpkgs": "pytuin"}}', "managed by minix"),
+        ('{"agent": {"pytuin": "missing"}}', "invalid follows target"),
+    ],
+)
+def test_invalid_follows_file(tmp_path: Path, data: str, message: str) -> None:
+    source = 'Input("pytuin", "github:o/pytuin"); Input("agent", "github:o/agent")'
+    (tmp_path / "minix-follows.json").write_text(data)
+    with pytest.raises(ValueError, match=message):
+        stub.write_stub(tmp_path, found(source), URL, input_names={"pytuin": set(), "agent": {"pytuin", "nixpkgs"}})

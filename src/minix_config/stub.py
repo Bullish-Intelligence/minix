@@ -237,6 +237,7 @@ def stub_text(
     *,
     system: str = DEFAULT_SYSTEM,
     input_names: Mapping[str, Collection[str] | None] | None = None,
+    follows: Mapping[str, Mapping[str, str]] | None = None,
 ) -> tuple[str, list[str]]:
     """The text of the managed `flake.nix` and the plain lines for the learner (notes and warnings).
 
@@ -256,7 +257,7 @@ def stub_text(
     ]
     compiler = f"packages.{system}.compiler = minix.packages.{system}.compiler;"
     notes: list[str] = []
-    if not found.inputs and not found.nixpkgs:
+    if not found.inputs and not found.nixpkgs and not follows:
         body = [
             "  outputs = { self, minix }: {",
             f"    {compiler}",
@@ -274,6 +275,18 @@ def stub_text(
         lines, more = _follows(item, names.get(item.name), system)
         header.extend("  " + line for line in lines)
         notes.extend(more)
+    root_names = {item.name for item in found.inputs if item.flake}
+    for owner, entries in sorted((follows or {}).items()):
+        if owner not in root_names or not isinstance(entries, dict):
+            raise ValueError(f"invalid follows owner: {owner}")
+        for child, target in sorted(entries.items()):
+            if not isinstance(child, str) or child not in (names.get(owner) or ()):
+                raise ValueError(f"unknown input {owner}/{child}")
+            if child in ("nixpkgs", "home-manager"):
+                raise ValueError(f"{owner}/{child} is managed by minix")
+            if not isinstance(target, str) or target not in root_names or target == owner:
+                raise ValueError(f"invalid follows target for {owner}/{child}: {target}")
+            header.append(f"  inputs.{owner}.inputs.{_nix_string(child)}.follows = {_nix_string(target)};")
     modules = " ".join(
         f"{i.name} = [ {' '.join(_nix_string(m) for m in i.modules)} ];" for i in found.inputs if i.flake and i.modules
     )
@@ -316,7 +329,14 @@ def write_stub(
     input_names: Mapping[str, Collection[str] | None] | None = None,
 ) -> StubResult:
     """Write `flake.nix` in `workspace` when its text changes. Return the file, `changed`, and the plain lines."""
-    text, notes = stub_text(found, minix_url, system=system, input_names=input_names)
+    follows_file = workspace / "minix-follows.json"
+    try:
+        follows = json.loads(follows_file.read_text()) if follows_file.exists() else {}
+    except (OSError, ValueError) as error:
+        raise ValueError(f"cannot read minix-follows.json: {error}") from error
+    if not isinstance(follows, dict):
+        raise ValueError("minix-follows.json must contain an object")
+    text, notes = stub_text(found, minix_url, system=system, input_names=input_names, follows=follows)
     path = workspace / "flake.nix"
     old = path.read_text() if path.is_file() else None
     if old is not None and not old.startswith(FIRST_LINE):
