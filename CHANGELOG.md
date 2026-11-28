@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.1
+
+```text
+minix 0.6.1 (pynix pynix-v0.7.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
+Previous: v0.6.0. Commits since then: 3.
+- Add explicit flake input follows
+- Use the CopyRoom 0.9 marker name
+- Ignore projectman workspaces
+```
+
 ## v0.6.0
 
 ```text
