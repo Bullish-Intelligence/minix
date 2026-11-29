@@ -38,3 +38,9 @@ __pycache__/
 .worktrees
 .jj/
 /.workspaces/
+# siteman
+/.siteman/public/
+/.siteman/.hugo_build.lock
+/.siteman/resources/
+/.siteman/.cache/
+/.siteman/ext/

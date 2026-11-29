@@ -1,0 +1,102 @@
+baseURL = "https://example.com/"
+locale = "en-us"
+title = "Minix"
+theme = ["siteman-default"]
+
+contentDir = "content"
+assetDir = "assets"
+staticDir = ["static"]
+layoutDir = "layouts"
+archetypeDir = "archetypes"
+themesDir = "themes"
+resourceDir = "resources"
+publishDir = "public"
+
+[params]
+  description = "Minix builds a typed Python home configuration as a standalone Home Manager setup."
+
+[params.siteman]
+  layout = "docs"
+  sidebar_home = "Overview"
+  root_title = "Project"
+  docs_label = "Documentation"
+
+[params.siteman.hero]
+  eyebrow = "Typed home configuration"
+  title = "Describe your Linux home in Python."
+  lede = "Minix compiles one typed home.py file and applies it with Home Manager."
+
+  [[params.siteman.hero.actions]]
+    text = "Quickstart"
+    href = "getting-started/quickstart/"
+    style = "primary"
+
+  [[params.siteman.hero.actions]]
+    text = "Command reference"
+    href = "reference/cli/"
+    style = "secondary"
+
+[params.siteman.colors.light]
+  bg = "#fffaf0"
+  fg = "#252117"
+  muted = "#625b4f"
+  accent = "#6e5600"
+  border = "#e1dacb"
+  code_bg = "#f3ede0"
+  tag_bg = "#ece3d0"
+  accent_contrast = "#ffffff"
+  surface = "#ffffff"
+  code_comment = "#625b4f"
+  code_keyword = "#8b3f2f"
+  code_string = "#695400"
+  code_function = "#315c39"
+  code_number = "#60458b"
+
+[params.siteman.colors.dark]
+  bg = "#17140c"
+  fg = "#f2ecdd"
+  muted = "#c0b7a4"
+  accent = "#f0cc4f"
+  border = "#49412d"
+  code_bg = "#201c12"
+  tag_bg = "#302914"
+  accent_contrast = "#17140c"
+  surface = "#201c12"
+  code_comment = "#9e967f"
+  code_keyword = "#e6a88b"
+  code_string = "#d8bd75"
+  code_function = "#a9c58a"
+  code_number = "#c6a6df"
+
+[markup]
+  [markup.highlight]
+    noClasses = false
+
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+
+[[menus.main]]
+  name = "Quickstart"
+  pageRef = "/getting-started/quickstart"
+  weight = 10
+
+[[menus.main]]
+  name = "Guides"
+  pageRef = "/guides"
+  weight = 20
+
+[[menus.main]]
+  name = "Concepts"
+  pageRef = "/concepts"
+  weight = 30
+
+[[menus.main]]
+  name = "Reference"
+  pageRef = "/reference"
+  weight = 40
+
+[[menus.main]]
+  name = "Development"
+  pageRef = "/development"
+  weight = 50
