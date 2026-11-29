@@ -8,3 +8,8 @@
 inputs:
   nixpkgs:
     url: github:NixOS/nixpkgs/e7439b6b14ad3cc35d05608ebca9bce01a25f5f8
+  siteman:
+    url: git+https://github.com/Bullish-Intelligence/siteman.git?ref=refs/tags/v0.3.0
+    flake: false
+imports:
+  - siteman/module

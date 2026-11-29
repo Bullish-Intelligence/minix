@@ -36,7 +36,25 @@
     "root": {
       "inputs": {
         "devenv": "devenv",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "siteman": "siteman"
+      }
+    },
+    "siteman": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795987009,
+        "narHash": "sha256-XxpolMGL7mgG4B3Kp/eQGcemzpFJhOZ48PJYRKA4VuM=",
+        "ref": "refs/tags/v0.3.0",
+        "rev": "6eda1e6bf482a84401b7e24581b78ec3a07a3fe1",
+        "revCount": 12,
+        "type": "git",
+        "url": "https://github.com/Bullish-Intelligence/siteman.git"
+      },
+      "original": {
+        "ref": "refs/tags/v0.3.0",
+        "type": "git",
+        "url": "https://github.com/Bullish-Intelligence/siteman.git"
       }
     }
   },
