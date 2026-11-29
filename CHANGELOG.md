@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.2
+
+```text
+minix 0.6.2 (pynix pynix-v0.7.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
+Previous: v0.6.1. Commits since then: 5.
+- Update version test expectation
+- Add Minix documentation site
+- Bump version to 0.6.2
+- Configure GitHub Pages deployment
+- Pin siteman v0.3.0
+```
+
 ## v0.6.1
 
 ```text
