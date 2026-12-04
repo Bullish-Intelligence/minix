@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.3
+
+```text
+minix 0.6.3 (pynix pynix-v0.8.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
+Previous: v0.6.2. Commits since then: 2.
+- Pass the old store path to the engine plan; pin pynix v0.8.0; bump to 0.6.3
+- Add the portfolio showcase text
+```
+
 ## v0.6.2
 
 ```text

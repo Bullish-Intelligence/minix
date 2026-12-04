@@ -15,7 +15,7 @@
     "PASS pair: pynix_hm from another nixpkgs stops the evaluation",
     "PASS pair: the same stub evaluates with the real pynix"
   ],
-  "commit": "66ccf5a597cf59e5dae7dd66f1a9cbb4e361682f",
+  "commit": "ebae3fba5d56614d3694ad85046254a3bbb0c34a",
   "home-manager": {
     "narHash": "sha256-KuLePuhwJM9NLt/gTLHzXaOoSZKGoB3m7NfXjiQ98HY=",
     "rev": "fae6e9e42c3b762ab47635cddcfaf6f52374a61b"
@@ -25,16 +25,16 @@
     "narHash": "sha256-H83yz/do+hjOO0uujHyH8RgtIQP2v7Mw+cLwcZK/xKc=",
     "rev": "e7439b6b14ad3cc35d05608ebca9bce01a25f5f8"
   },
-  "previous": "v0.6.1",
+  "previous": "v0.6.2",
   "pynix": {
-    "narHash": "sha256-szo6SnsclvtjwZqgA1f9/e706i+0LKIDTE/26c7ktbQ=",
-    "rev": "7411cf84ac86f8c9f65a54c56dd25e20ab07b723",
-    "tag": "pynix-v0.7.0"
+    "narHash": "sha256-F+6wFYsrvJZGYF7Tuya48zXHW9Y7alxzq3GkxFZ8lqI=",
+    "rev": "f09010a964ed256625c8628d681c861717fa8119",
+    "tag": "pynix-v0.8.0"
   },
   "pynix_hm": {
     "home-manager": "fae6e9e42c3b762ab47635cddcfaf6f52374a61b",
     "nixpkgs": "e7439b6b14ad3cc35d05608ebca9bce01a25f5f8"
   },
-  "tag": "v0.6.2",
-  "version": "0.6.2"
+  "tag": "v0.6.3",
+  "version": "0.6.3"
 }
