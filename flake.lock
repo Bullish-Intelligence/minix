@@ -91,16 +91,16 @@
     "pynix": {
       "flake": false,
       "locked": {
-        "lastModified": 1793397940,
-        "narHash": "sha256-szo6SnsclvtjwZqgA1f9/e706i+0LKIDTE/26c7ktbQ=",
-        "ref": "refs/tags/pynix-v0.7.0",
-        "rev": "7411cf84ac86f8c9f65a54c56dd25e20ab07b723",
-        "revCount": 20,
+        "lastModified": 1796401529,
+        "narHash": "sha256-F+6wFYsrvJZGYF7Tuya48zXHW9Y7alxzq3GkxFZ8lqI=",
+        "ref": "refs/tags/pynix-v0.8.0",
+        "rev": "f09010a964ed256625c8628d681c861717fa8119",
+        "revCount": 32,
         "type": "git",
         "url": "https://github.com/Bullish-Intelligence/pynix"
       },
       "original": {
-        "ref": "refs/tags/pynix-v0.7.0",
+        "ref": "refs/tags/pynix-v0.8.0",
         "type": "git",
         "url": "https://github.com/Bullish-Intelligence/pynix"
       }

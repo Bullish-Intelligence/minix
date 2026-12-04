@@ -186,6 +186,7 @@ def plan(session: Session, built: str) -> Plan:
         mark.write_text(f"{built}\n")
     return Plan(
         unchanged=unchanged,
+        before=earlier,  # the engine diffs the old home against the new one after the switch
         reset=[list(RESET_FAILED)],  # an old failed unit must not fail the new home
         activate=[[f"{built}/activate"]],  # the activation also links the new generation into the profile
         finish=[["rm", "-f", str(mark)]],  # the switch and the health check passed

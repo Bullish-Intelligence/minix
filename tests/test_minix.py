@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from pynix_engine import EXIT_STOPPED, Fail, Result
@@ -9,13 +10,14 @@ from pynix_engine.testing import FakeRunner
 from test_cmd_support import NIX
 
 from minix import __version__
-from minix.layer import HEALTH_COMMAND, WORDS, minix_layer, profile_path, roll_back_commands
+from minix import layer as layer_module
+from minix.layer import HEALTH_COMMAND, WORDS, minix_layer, plan, profile_path, roll_back_commands
 from minix.nix import NixRunner, with_features
 from minix.workspace import find_workspace, stub_url, tilde
 
 
 def test_version() -> None:
-    assert __version__ == "0.6.2"
+    assert __version__ == "0.6.3"
 
 
 def test_the_layer_names_the_files_and_the_build_attribute() -> None:
@@ -72,6 +74,29 @@ def test_the_nix_runner_passes_the_features_and_the_rest_to_the_inner_runner(tmp
 def test_profile_path_follows_the_state_folder() -> None:
     assert profile_path({"XDG_STATE_HOME": "/s"}) == Path("/s/nix/profiles/home-manager")
     assert profile_path({}, Path("/h")) == Path("/h/.local/state/nix/profiles/home-manager")
+
+
+def test_the_plan_names_the_old_home_so_the_engine_can_diff_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(layer_module.desktop, "check", lambda session, built: None)
+    old = tmp_path / "old"
+    old.mkdir()
+    profiles = tmp_path / "state" / "nix" / "profiles"
+    profiles.mkdir(parents=True)
+    (profiles / "home-manager").symlink_to(old)
+    session = SimpleNamespace(env={"XDG_STATE_HOME": str(tmp_path / "state")})
+    switching = plan(session, "/nix/store/new")  # ty: ignore[invalid-argument-type]
+    assert switching.before == str(old)
+    assert not switching.unchanged
+    (profiles / "home-manager.unsettled").unlink()  # the first plan marked the switch as started
+    same = plan(session, str(old))  # ty: ignore[invalid-argument-type]
+    assert same.before == str(old)
+    assert same.unchanged
+
+
+def test_the_plan_has_no_old_home_on_the_first_apply(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(layer_module.desktop, "check", lambda session, built: None)
+    session = SimpleNamespace(env={"XDG_STATE_HOME": str(tmp_path / "state")})
+    assert plan(session, "/nix/store/new").before is None  # ty: ignore[invalid-argument-type]
 
 
 def test_roll_back_has_no_commands_without_an_earlier_home(tmp_path: Path) -> None:
