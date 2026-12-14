@@ -1,5 +1,6 @@
 """`minix apply` with checks: each command of `checks` runs on the built home, after the build and before the switch."""
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from pynix_engine import Result
 from test_cmd_support import Setup, initialized
 
 from minix import commands
+from minix.checks import WITH_BUILT_PATH
 from minix_config import Check, Home
 
 ONE = {"name": "one", "command": ["sh", "-c", "true"]}
@@ -40,8 +42,8 @@ def test_each_check_runs_on_the_built_home_before_the_switch(setup: Setup) -> No
     setup.fake.on(("env",), Result(0))
     assert run_apply(setup) == 0, setup.lines
     assert check_calls(setup) == [
-        ("env", f"MINIX_BUILT={built}", "sh", "-c", "true"),
-        ("env", f"MINIX_BUILT={built}", "python3", "check.py"),
+        ("env", f"MINIX_BUILT={built}", "sh", "-c", WITH_BUILT_PATH, "check", "sh", "-c", "true"),
+        ("env", f"MINIX_BUILT={built}", "sh", "-c", WITH_BUILT_PATH, "check", "python3", "check.py"),
     ]
     first, second, switched = (
         setup.fake.index(*check_calls(setup)[0]),
@@ -135,6 +137,22 @@ def test_compile_runs_no_check(setup: Setup) -> None:
     setup.world.compiled_checks = [ONE]
     assert commands.compile_home(setup.ctx) == 0
     assert not check_calls(setup)
+
+
+def test_the_wrapper_runs_the_program_of_the_built_home_first(tmp_path: Path) -> None:
+    built = tmp_path / "built"
+    (built / "home-path" / "bin").mkdir(parents=True)
+    tool = built / "home-path" / "bin" / "demo-tool"
+    tool.write_text('#!/bin/sh\necho built "$MINIX_BUILT" "$1"\n')
+    tool.chmod(0o755)
+    done = subprocess.run(
+        ["env", f"MINIX_BUILT={built}", "sh", "-c", WITH_BUILT_PATH, "check", "demo-tool", "arg"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == f"built {built} arg\n"
 
 
 # --- the declaration --------------------------------------------------------------------------------

@@ -61,12 +61,12 @@ in
       uv run --no-sync ruff check src tests --output-format json | tee "$out/check:lint.ruff.json"
     '';
 
-    "check:format".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" "scripts/release.sh" ];
+    "check:format".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" "scripts/release.sh" "scripts/fold_changelog.sh" ];
     "check:format".exec = ''
       uv run --no-sync ruff format --check src tests
     '';
 
-    "check:types".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" "scripts/release.sh" ];
+    "check:types".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" "scripts/release.sh" "scripts/fold_changelog.sh" ];
     "check:types".exec = ''
       uv run --no-sync ty check src tests
     '';

@@ -27,7 +27,7 @@ class Check(Component):
     name: CheckName
     """The name of the check. A failed check prints it."""
     command: CheckCommand
-    """The words of the command. No shell runs: write `["sh", "-c", "..."]` for a script. It starts in the workspace folder, with `$MINIX_BUILT` set to the built home."""
+    """The words of the command. No shell runs: write `["sh", "-c", "..."]` for a script. It starts in the workspace folder, with `$MINIX_BUILT` set to the built home. The programs of the built home come first in `PATH`."""
 
     if TYPE_CHECKING:
 
@@ -36,6 +36,6 @@ class Check(Component):
 
             Args:
                 name: The name of the check. A failed check prints it.
-                command: The words of the command. No shell runs. It starts in the workspace folder, with `$MINIX_BUILT` set to the built home.
+                command: The words of the command. No shell runs. It starts in the workspace folder, with `$MINIX_BUILT` set to the built home. The programs of the built home come first in `PATH`.
             """
             ...

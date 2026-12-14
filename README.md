@@ -58,29 +58,9 @@ This repository holds only the empty scaffold. The `minix` command prints its he
 
 ## Checks before the switch
 
-A home can declare checks. A check is a command that must pass before `minix apply` switches to the new home.
-Declare each one with `Check(name, command)` in the `checks` field of `Home`:
-
-```python
-home = Home(
-    user="learner",
-    state_version="26.11",
-    checks=[Check("config-readable", ["sh", "-c", 'test -s "$MINIX_BUILT/home-files/.config/demo/demo.conf"'])],
-)
-```
-
-`minix apply` runs the checks after the build and before the switch, in the order of the list:
-
-- The command is a list of words. No shell runs. To run a script, write `["sh", "-c", "..."]`.
-- The command starts in the workspace folder.
-- `MINIX_BUILT` holds the path of the built home generation. `$MINIX_BUILT/home-path/bin` holds its programs.
-  `$MINIX_BUILT/home-files` holds its files, for example `home-files/.config/...`.
-- A check that exits with a code other than 0 stops the apply with exit code 2. minix prints the name of the
-  check, its exit code, and the last 20 lines of its output. It switches nothing and saves nothing.
-- minix stops at the first failed check. A later check does not run.
-- minix runs the checks only when the apply switches. It skips them when the built home is the running home.
-  `minix undo` runs them too. `minix compile` never runs them.
-- There is no option to skip a check. To remove a check, edit `home.py`.
+A home can declare checks with `Check(name, command)`. `minix apply` runs each check on the built home before it
+switches. A failed check stops the apply with exit code 2. Read the full rules in the guide
+[Checks before the switch](.siteman/content/guides/checks.md).
 
 ## Run-time contracts with a Basix host
 

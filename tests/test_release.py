@@ -112,3 +112,50 @@ def test_dirty_tree_exits_2(repo: Path, tmp_path: Path) -> None:
     assert done.returncode == 2
     assert "not clean" in done.stderr
     assert git(repo, "tag", "-l") == ""
+
+
+FOLD = SCRIPT.parent / "fold_changelog.sh"
+ENTRY = "minix 0.2.0 (demo)\nInitial release.\n"
+
+
+def fold(tmp_path: Path, changelog: str | None) -> str:
+    entry = tmp_path / "entry.txt"
+    entry.write_text(ENTRY)
+    path = tmp_path / "CHANGELOG.md"
+    if changelog is not None:
+        path.write_text(changelog)
+    done = subprocess.run(
+        ["bash", str(FOLD), "v0.2.0", str(entry), str(path)], capture_output=True, text=True, check=True
+    )
+    return done.stdout
+
+
+def test_fold_moves_the_unreleased_body_into_the_new_section(tmp_path: Path) -> None:
+    old = "# Changelog\n\n## Unreleased\n\n- Add a thing.\n- Fix a thing.\n\n## v0.1.0\n\n```text\nold\n```\n"
+    assert fold(tmp_path, old) == (
+        "# Changelog\n\n## v0.2.0\n\n```text\n" + ENTRY + "```\n\n- Add a thing.\n- Fix a thing.\n\n"
+        "## v0.1.0\n\n```text\nold\n```\n"
+    )
+
+
+def test_fold_keeps_the_older_sections_when_unreleased_is_absent(tmp_path: Path) -> None:
+    old = "# Changelog\n\n## v0.1.0\n\n```text\nold\n```\n"
+    assert (
+        fold(tmp_path, old)
+        == "# Changelog\n\n## v0.2.0\n\n```text\n" + ENTRY + "```\n\n## v0.1.0\n\n```text\nold\n```\n"
+    )
+
+
+def test_fold_drops_an_empty_unreleased_section(tmp_path: Path) -> None:
+    out = fold(tmp_path, "# Changelog\n\n## Unreleased\n\n## v0.1.0\n\nold\n")
+    assert "Unreleased" not in out
+    assert out.endswith("```\n\n## v0.1.0\n\nold\n")
+
+
+def test_fold_works_when_unreleased_is_the_last_section(tmp_path: Path) -> None:
+    out = fold(tmp_path, "# Changelog\n\n## Unreleased\n\n- Add a thing.\n")
+    assert out == "# Changelog\n\n## v0.2.0\n\n```text\n" + ENTRY + "```\n\n- Add a thing.\n"
+
+
+def test_fold_works_without_a_changelog(tmp_path: Path) -> None:
+    assert fold(tmp_path, None) == "# Changelog\n\n## v0.2.0\n\n```text\n" + ENTRY + "```\n"

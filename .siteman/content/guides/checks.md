@@ -22,7 +22,8 @@ home = Home(
 
 - The command is a list of words. No shell runs. To run a script, write `["sh", "-c", "..."]`.
 - The command starts in the workspace folder.
-- `MINIX_BUILT` holds the path of the built home generation. `$MINIX_BUILT/home-path/bin` holds its programs. `$MINIX_BUILT/home-files` holds its files.
+- `MINIX_BUILT` holds the path of the built home generation. `$MINIX_BUILT/home-files` holds its files, for example `home-files/.config/...`.
+- `$MINIX_BUILT/home-path/bin` holds its programs, and it comes first in `PATH`. A bare program name, such as `projectman`, runs the program of the built home, not the program of the running home.
 
 ## When a check fails
 

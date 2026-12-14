@@ -15,7 +15,8 @@
 #      agree with flake.nix; `nix flake metadata --no-update-lock-file` fails the same way, but it prints more)
 #   3  check the pair (009-D28): the revisions that `pynix_hm` records in the locked `pynix` against the Home Manager and
 #      the nixpkgs of flake.lock; then run `scripts/check_nix.py reference pair`, which evaluates homes through `lib.home`
-#   4  write provenance/inputs.json and the changelog text; commit provenance/ and CHANGELOG.md as one release commit
+#   4  write provenance/inputs.json and the changelog text; fold `## Unreleased` of CHANGELOG.md into the new section
+#      (`scripts/fold_changelog.sh`); commit provenance/ and CHANGELOG.md as one release commit
 #   5  make the annotated tag TAG on the release commit; its message holds the changelog section
 #   6  print the push commands; the job does not push
 #
@@ -256,19 +257,7 @@ say "4 changelog: $(wc -l <"$work/changelog.txt") lines"
 
 rm -rf provenance
 cp -r "$work/provenance" provenance
-{
-  echo "# Changelog"
-  echo
-  echo "## $tag"
-  echo
-  echo '```text'
-  cat "$work/changelog.txt"
-  echo '```'
-  if [ -f CHANGELOG.md ]; then
-    echo
-    sed '1{/^# Changelog$/d}' CHANGELOG.md | sed '1{/^$/d}'
-  fi
-} >"$work/CHANGELOG.md"
+bash scripts/fold_changelog.sh "$tag" "$work/changelog.txt" CHANGELOG.md >"$work/CHANGELOG.md"
 cp "$work/CHANGELOG.md" CHANGELOG.md
 git add provenance CHANGELOG.md
 git commit -q -m "Release $tag: provenance and changelog" -m "$(sed -n 1p "$work/changelog.txt")"

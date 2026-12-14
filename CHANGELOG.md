@@ -4,7 +4,10 @@
 
 - Add `Check(name, command)` and the `checks` field of `Home`. `minix apply` runs each check on the built home, after
   the build and before the switch, with `MINIX_BUILT` set to the built home. A failed check stops the apply with exit
-  code 2 and prints the name of the check. No option skips a check.
+  code 2 and prints the name of the check. No option skips a check. The programs of the built home
+  (`$MINIX_BUILT/home-path/bin`) come first in `PATH`, so a check tests the built home, not the running home.
+- Fold the `## Unreleased` section into the new section of a release. `scripts/release.sh` calls
+  `scripts/fold_changelog.sh`. The `## Unreleased` heading no longer stays below the new release heading.
 
 ## v0.6.3
 
