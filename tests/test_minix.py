@@ -17,7 +17,7 @@ from minix.workspace import find_workspace, stub_url, tilde
 
 
 def test_version() -> None:
-    assert __version__ == "0.6.3"
+    assert __version__ == "0.7.0"
 
 
 def test_the_layer_names_the_files_and_the_build_attribute() -> None:
