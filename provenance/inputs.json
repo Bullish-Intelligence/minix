@@ -15,7 +15,7 @@
     "PASS pair: pynix_hm from another nixpkgs stops the evaluation",
     "PASS pair: the same stub evaluates with the real pynix"
   ],
-  "commit": "ebae3fba5d56614d3694ad85046254a3bbb0c34a",
+  "commit": "0c2398bfbec53f43e87f13c14c6fded809bd1918",
   "home-manager": {
     "narHash": "sha256-KuLePuhwJM9NLt/gTLHzXaOoSZKGoB3m7NfXjiQ98HY=",
     "rev": "fae6e9e42c3b762ab47635cddcfaf6f52374a61b"
@@ -25,7 +25,7 @@
     "narHash": "sha256-H83yz/do+hjOO0uujHyH8RgtIQP2v7Mw+cLwcZK/xKc=",
     "rev": "e7439b6b14ad3cc35d05608ebca9bce01a25f5f8"
   },
-  "previous": "v0.6.2",
+  "previous": "v0.6.3",
   "pynix": {
     "narHash": "sha256-F+6wFYsrvJZGYF7Tuya48zXHW9Y7alxzq3GkxFZ8lqI=",
     "rev": "f09010a964ed256625c8628d681c861717fa8119",
@@ -35,6 +35,6 @@
     "home-manager": "fae6e9e42c3b762ab47635cddcfaf6f52374a61b",
     "nixpkgs": "e7439b6b14ad3cc35d05608ebca9bce01a25f5f8"
   },
-  "tag": "v0.6.3",
-  "version": "0.6.3"
+  "tag": "v0.7.0",
+  "version": "0.7.0"
 }

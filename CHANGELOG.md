@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.7.0
+
+```text
+minix 0.7.0 (pynix pynix-v0.8.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
+Previous: v0.6.3. Commits since then: 3.
+- Bump version to 0.7.0
+- Run checks with the built home first in PATH; fold Unreleased into a release
+- Run the checks of home.py before the switch
+```
 
 - Add `Check(name, command)` and the `checks` field of `Home`. `minix apply` runs each check on the built home, after
   the build and before the switch, with `MINIX_BUILT` set to the built home. A failed check stops the apply with exit
