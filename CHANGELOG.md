@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add `Check(name, command)` and the `checks` field of `Home`. `minix apply` runs each check on the built home, after
+  the build and before the switch, with `MINIX_BUILT` set to the built home. A failed check stops the apply with exit
+  code 2 and prints the name of the check. No option skips a check.
+
 ## v0.6.3
 
 ```text

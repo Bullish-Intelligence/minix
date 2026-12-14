@@ -78,6 +78,7 @@ def test_profile_path_follows_the_state_folder() -> None:
 
 def test_the_plan_names_the_old_home_so_the_engine_can_diff_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(layer_module.desktop, "check", lambda session, built: None)
+    monkeypatch.setattr(layer_module.checks, "run", lambda session, built: None)
     old = tmp_path / "old"
     old.mkdir()
     profiles = tmp_path / "state" / "nix" / "profiles"
@@ -95,6 +96,7 @@ def test_the_plan_names_the_old_home_so_the_engine_can_diff_it(monkeypatch: pyte
 
 def test_the_plan_has_no_old_home_on_the_first_apply(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(layer_module.desktop, "check", lambda session, built: None)
+    monkeypatch.setattr(layer_module.checks, "run", lambda session, built: None)
     session = SimpleNamespace(env={"XDG_STATE_HOME": str(tmp_path / "state")})
     assert plan(session, "/nix/store/new").before is None  # ty: ignore[invalid-argument-type]
 

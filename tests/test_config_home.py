@@ -37,6 +37,7 @@ def test_learner_names_are_the_documented_set() -> None:
     assert sorted(learner_names) == sorted(
         [
             "Bind",
+            "Check",
             "Colours",
             "ConfigRef",
             "File",
@@ -74,6 +75,7 @@ def test_home_fields() -> None:
         "programs",
         "files",
         "services",
+        "checks",
         "options",
         "native_modules",
         "inputs",

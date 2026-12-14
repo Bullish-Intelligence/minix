@@ -27,6 +27,7 @@ home = Home(
 | `programs` | Programs and desktop capabilities for the account. |
 | `files` | Files in the home folder. |
 | `services` | User services and timers. |
+| `checks` | Commands that must pass before `minix apply` switches. See the guide "Checks before the switch". |
 | `options` | Home Manager values that no capability covers. |
 | `native_modules` | Native module files in the workspace. |
 | `inputs` | Additional flake inputs. |
@@ -36,7 +37,7 @@ home = Home(
 
 The public API exports `File`, `Files`, `Git`, `Neovim`, `Program`, `TerminalWorkspace`, and `Zsh` for programs and files.
 
-It also exports `Service`, `Step`, `Timer`, and `Bind` for user units. `Hyprland`, `Noctalia`, `Foot`, `Theme`, and `Colours` configure desktop tools.
+It also exports `Service`, `Step`, `Timer`, and `Bind` for user units. It exports `Check` for the checks before a switch. `Hyprland`, `Noctalia`, `Foot`, `Theme`, and `Colours` configure desktop tools.
 
 Use `pkgs.NAME` for packages from nixpkgs. Use `Native` for a package from a Nix file. Use `Input` and `NixpkgsPin` for pinned sources.
 

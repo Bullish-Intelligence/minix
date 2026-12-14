@@ -117,6 +117,7 @@ class World:
     getent_code: int = 0
     compiled_fragments: list[dict[str, object]] = field(default_factory=list)  # what the compiler writes
     compiled_inputs: list[dict[str, object]] = field(default_factory=list)  # the `inputs` that the compiler writes
+    compiled_checks: object = field(default_factory=list)  # the `checks` that the compiler writes (a list, when valid)
     compile_error: str | None = None
     compile_stale: bool = False  # the compiler exits 0 but writes the digest of another home.py
     compiled_user: str | None = None  # the user that the compiler writes; None: the account
@@ -277,6 +278,7 @@ def install_handlers(fake: FakeRunner, world: World) -> None:
                     "fragments": world.compiled_fragments,
                     "source_sha256": digest,
                     **({"inputs": world.compiled_inputs} if world.compiled_inputs else {}),
+                    **({"checks": world.compiled_checks} if world.compiled_checks else {}),
                 }
             )
         )

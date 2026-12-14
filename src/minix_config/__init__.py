@@ -18,6 +18,7 @@ from pynix_native import OWN, Input, NativeModule, NixpkgsPin, input_json, regis
 from pynix_pkgs import pkgs
 
 from ._base import _learner_site
+from ._check import Check
 from ._components import File, Files, Git, Neovim, Program, TerminalWorkspace, Zsh
 from ._desktop import Colours, Foot, Hyprland, Noctalia, Theme
 from ._service import Bind, Service, Step, Timer
@@ -26,6 +27,7 @@ from ._service import Bind, Service, Step, Timer
 __all__ = [
     "OWN",
     "Bind",
+    "Check",
     "Colours",
     "ConfigRef",
     "File",
@@ -147,6 +149,8 @@ class Home(Plain):
     """Files in your home folder, for example `File(".config/demo.conf", "...")`."""
     services: Annotated[list[ServiceItem], _unique("name", "the service")] = []
     """Services that run in your account, for example `Service("web", program=pkgs.python3, args="-m http.server 8080")`."""
+    checks: Annotated[list[Check], _unique("name", "the check")] = []
+    """Commands that must pass before `minix apply` switches to the built home, for example `Check("projectman", ["projectman", "lanes"])`."""
     options: list[Annotated[Model, RootOnly]] = []
     """Home Manager options that no capability covers, written with a class of `pynix_hm`."""
     native_modules: list[NativeModule] = []
@@ -166,6 +170,7 @@ class Home(Plain):
             programs: list[Tool] = [],
             files: list[File] = [],
             services: list[Service] = [],
+            checks: list[Check] = [],
             options: list[Root] = [],
             native_modules: list[NativeModule] = [],
             inputs: list[Input] = [],
@@ -179,6 +184,7 @@ class Home(Plain):
                 programs: Programs for your account, for example `Git(...)`, `Neovim(...)`, or `Program(pkgs.ripgrep)`.
                 files: Files in your home folder, for example `File(".config/demo.conf", "...")`.
                 services: Services that run in your account, for example `Service("web", program=pkgs.python3, args="-m http.server 8080")`.
+                checks: Commands that must pass before `minix apply` switches to the built home, for example `Check("projectman", ["projectman", "lanes"])`.
                 options: Home Manager options that no capability covers, written with a class of `pynix_hm`.
                 native_modules: Native Home Manager module files of the workspace folder, for example `NativeModule("shell.nix")`.
                 inputs: Extra flake inputs for the native modules, for example `Input("nirinit", "github:amaanq/nirinit")`.
@@ -225,4 +231,6 @@ class Home(Plain):
             out["nixpkgs"] = registered_nixpkgs()  # ty: ignore[invalid-assignment]
         if self.values:
             out["values"] = dict(self.values)
+        if self.checks:  # read by `minix apply`, not by Nix
+            out["checks"] = [{"name": c.name, "command": list(c.command)} for c in self.checks]
         return out

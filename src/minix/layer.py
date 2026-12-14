@@ -14,7 +14,7 @@ from pathlib import Path
 from pynix_engine import EXIT_STOPPED, Command, Fail, Layer, Plan, Session, Words
 from pynix_native import pins
 
-from minix import desktop
+from minix import checks, desktop
 
 # 009-D29: minix passes these two features to every Nix call, so it works on a host that has not turned them on.
 NIX_FEATURES = ("--extra-experimental-features", "nix-command flakes")
@@ -85,6 +85,13 @@ class MinixWords(Words):
         "Hyprland does not accept the config: {detail}. Nothing was switched or saved. The home did not change."
     )
     hyprland_unchecked: str = "warning: Hyprland could not check the config (exit {code}), so minix skipped the check"
+    check_running: str = "running check {check}"
+    check_failed: str = (
+        "The check {check} failed (exit {code}). Nothing was switched or saved. The {noun} did not change.\n{detail}"
+    )
+    checks_unreadable: str = (
+        "{json} holds checks that minix cannot read. Nothing was switched or saved. Run {name} compile again.\n{detail}"
+    )
     # The template of `pynix_native.pins` (021-D3). The fields {input}, {here}, {there}, {local_rev}, and {other_rev} stay.
     pin_mismatch: str = (
         "warning: the input {input} is at {local_rev} in {here}, but {there} has {other_rev}. "
@@ -182,6 +189,7 @@ def plan(session: Session, built: str) -> Plan:
     # the profile alone cannot tell a good switch from a bad one.
     unchanged = built == earlier and not mark.exists()
     if not unchanged:
+        checks.run(session, built)  # a failed check stops here: no mark, no switch
         mark.parent.mkdir(parents=True, exist_ok=True)
         mark.write_text(f"{built}\n")
     return Plan(
