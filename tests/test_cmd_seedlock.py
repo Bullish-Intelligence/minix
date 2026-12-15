@@ -42,7 +42,7 @@ def test_the_share_folder_is_not_changed(share: Path) -> None:
     "url",
     [
         "github:Bullish-Intelligence/minix",
-        "git+https://example.org/minix?ref=release&rev=" + "a" * 40,
+        "git+https://example.org/minix?ref=refs/tags/v0.1.0&rev=" + "a" * 40,
         "git+https://example.org/minix?dir=sub",
         "path:/home/ada/minix",
     ],

@@ -317,7 +317,7 @@ def update(ctx: Context, name: str = "minix", directory: Path | None = None, ver
     try:
         tree_before = archive_tree(session)
         lock_before = read_lock(ws / "flake.lock")
-        before = read_release(lock_before, name, input_source(tree_before, name))
+        before = read_release(lock_before, name)
         pynix_before = input_source(tree_before, "minix", "pynix")
         result = session.run(["nix", "flake", "update", name, "--no-warn-dirty"])
         if result.code != 0:
@@ -325,7 +325,7 @@ def update(ctx: Context, name: str = "minix", directory: Path | None = None, ver
             return EXIT_STOPPED
         tree_after = archive_tree(session)
         lock_after = read_lock(ws / "flake.lock")
-        after = read_release(lock_after, name, input_source(tree_after, name))
+        after = read_release(lock_after, name)
         if before.nar_hash and before.nar_hash == after.nar_hash:
             ctx.say(f"{name} is up to date ({after.label})")
         else:

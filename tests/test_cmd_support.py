@@ -86,7 +86,7 @@ def write_share(share: Path) -> None:
     (share / "flake.lock").write_text(minix_lock())
 
 
-def lock_json(nar_hash: str = "sha256-AAAA", rev: str = "a" * 40, ref: str = "main", inputs=()) -> str:
+def lock_json(nar_hash: str = "sha256-AAAA", rev: str = "a" * 40, ref: str = "refs/tags/v0.1.0", inputs=()) -> str:
     """A `flake.lock` with the `minix` input and the named extra inputs (each with its own nar hash)."""
     nodes: dict[str, object] = {
         "root": {"inputs": {"minix": "minix", "nixpkgs": "nixpkgs", **{name: name for name in inputs}}},
@@ -130,8 +130,6 @@ class World:
     health_code: int = 0
     lock_code: int = 0
     update_to: str | None = None  # the lock text that `nix flake update` writes
-    source_version: str = "0.1.0"
-    new_version: str = "0.1.1"
     input_packages_code: int = 0
     activated: list[str] = field(default_factory=list)
     deleted: list[str] = field(default_factory=list)
@@ -313,8 +311,6 @@ def install_handlers(fake: FakeRunner, world: World) -> None:
             return Result(1, "error: cannot fetch\n")
         source = world.tmp / "source"
         source.mkdir(exist_ok=True)
-        version = world.new_version if world.updated else world.source_version
-        (source / "pyproject.toml").write_text(f'[project]\nname = "minix"\nversion = "{version}"\n')
         tree = {"path": str(source), "inputs": {"minix": {"path": str(source), "inputs": {}}}}
         return Result(0, "warning: noise\n" + json.dumps(tree) + "\n")
 

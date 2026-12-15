@@ -8,7 +8,6 @@ Everything here is a pure function of the lock, the sources, and the compiled ho
 
 import json
 import re
-import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,22 +20,8 @@ DAY = 86400
 
 # --- release names ----------------------------------------------------------------------------------
 def tag_name(ref: str | None) -> str | None:
-    """A release name from a git ref: `refs/tags/v0.1.1` gives `v0.1.1`. A branch gives None."""
-    if ref and ref.startswith("refs/tags/"):
-        return ref.removeprefix("refs/tags/")
-    return ref if ref and re.fullmatch(r"v?\d+(\.\d+)+\S*", ref) else None
-
-
-def source_version(path: str | None) -> str | None:
-    """The `version` of `pyproject.toml` in a locked source, as `v0.1.1`."""
-    if not path:
-        return None
-    try:
-        data = tomllib.loads((Path(path) / "pyproject.toml").read_text())
-    except (OSError, ValueError):
-        return None
-    version = data.get("project", {}).get("version")
-    return f"v{version}" if version else None
+    """A release name from a git ref: `refs/tags/v0.1.1` gives `v0.1.1`. Any other ref gives None."""
+    return ref.removeprefix("refs/tags/") if ref and ref.startswith("refs/tags/") else None
 
 
 def read_lock(path: Path) -> dict[str, Any]:
@@ -71,18 +56,12 @@ class Release:
         return self.label
 
 
-def read_release(lock: Mapping[str, Any], name: str, source: str | None) -> Release:
-    """The release of the input `name`.
-
-    The name is the tag of the lock, when the input follows a tag. A branch has no tag, so minix then takes the version
-    of its source. Last comes the short revision.
-    """
+def read_release(lock: Mapping[str, Any], name: str) -> Release:
+    """The release of the input `name`: the tag of the lock, else the short revision."""
     node = locked_node(lock, name)
     locked, original = node.get("locked", {}), node.get("original", {})
     rev = locked.get("rev")
-    tag = tag_name(locked.get("ref")) or tag_name(original.get("ref"))
-    own = source_version(source) if name == "minix" else None
-    label = tag or own or (rev[:7] if rev else None)
+    label = tag_name(locked.get("ref")) or tag_name(original.get("ref")) or (rev[:7] if rev else None)
     return Release(label or "unknown", locked.get("narHash"), rev)
 
 
@@ -144,12 +123,9 @@ def changelog_sections(text: str, old_tag: str | None) -> list[tuple[str, list[s
 def option_paths(compiled: Mapping[str, Any]) -> dict[str, list[str]]:
     """The option paths that the workspace sets, for each Python field or capability name.
 
-    The key `provenance` of `home.json` gives them by field and capability. Without it, the fragments give them by
-    the label of the line that made each (`home.py:3 (Machine)` gives `Machine`).
+    The fragments of `home.json` give them by the label of the line that made each (`home.py:3 (Machine)` gives
+    `Machine`).
     """
-    provenance = compiled.get("provenance")
-    if isinstance(provenance, dict) and provenance:
-        return {str(name): [str(path) for path in paths] for name, paths in provenance.items()}
     found: dict[str, list[str]] = {}
     for fragment in compiled.get("fragments", []):
         label = re.search(r"\((\w+)", str(fragment.get("source", "")))

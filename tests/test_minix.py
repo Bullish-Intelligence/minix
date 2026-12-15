@@ -239,8 +239,10 @@ def test_tilde() -> None:
 
 def test_stub_url_reads_the_url_of_the_stub(tmp_path: Path) -> None:
     assert stub_url(tmp_path) is None
-    (tmp_path / "flake.nix").write_text('{\n  inputs.minix.url = "git+https://example.org/minix?ref=release";\n}\n')
-    assert stub_url(tmp_path) == "git+https://example.org/minix?ref=release"
+    (tmp_path / "flake.nix").write_text(
+        '{\n  inputs.minix.url = "git+https://example.org/minix?ref=refs/tags/v0.1.0";\n}\n'
+    )
+    assert stub_url(tmp_path) == "git+https://example.org/minix?ref=refs/tags/v0.1.0"
     (tmp_path / "flake.nix").write_text("{ }\n")
     assert stub_url(tmp_path) is None
 

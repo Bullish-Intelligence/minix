@@ -12,7 +12,7 @@ from test_cmd_support import NIX, NIXPKGS_REV, Setup, initialized, lock_json
 from minix import commands
 from minix.release import changelog_sections, nixpkgs_ages, relevant_lines, tag_name
 
-NEW_LOCK = lock_json(nar_hash="sha256-BBBB", rev="c" * 40)
+NEW_LOCK = lock_json(nar_hash="sha256-BBBB", rev="c" * 40, ref="refs/tags/v0.1.1")
 NOW = 1_800_000_000.0
 DAY = 86400
 CHANGELOG_DIR = Path(__file__).parent / "fixtures" / "changelog"
@@ -41,15 +41,14 @@ def test_update_runs_one_nix_update_for_minix(setup: Setup) -> None:
 
 def test_update_with_no_new_release_says_so(tmp_path: Path) -> None:
     setup = initialized(tmp_path, update_to=lock_json())
-    setup.world.new_version = "0.1.0"
     assert commands.update(setup.ctx) == 0
     assert setup.lines[0] == "minix is up to date (v0.1.0)"
     assert setup.lines[1:] == ["nixpkgs e7439b6b, age unknown", "next: run minix apply to use it"]
 
 
 def test_update_adds_the_revision_when_two_releases_share_a_name(tmp_path: Path) -> None:
-    setup = initialized(tmp_path, update_to=NEW_LOCK)
-    setup.world.new_version = version("minix")
+    same = f"refs/tags/v{version('minix')}"
+    setup = initialized(tmp_path, update_to=lock_json(nar_hash="sha256-BBBB", rev="c" * 40, ref=same))
     assert commands.update(setup.ctx) == 0
     assert setup.lines[0] == f"minix v{version('minix')} ({'a' * 7}) -> v{version('minix')} ({'c' * 7})"
 
@@ -60,11 +59,11 @@ def test_update_does_not_save_or_switch(setup: Setup) -> None:
     assert not [t for t in setup.trace() if t.startswith("activate") or t == "build"]
 
 
-def test_update_reads_the_tags_of_the_lock_when_the_source_is_not_there(tmp_path: Path) -> None:
+def test_update_names_a_release_by_the_tag_when_the_source_is_not_there(tmp_path: Path) -> None:
     setup = initialized(tmp_path, update_to=lock_json(nar_hash="sha256-BBBB", rev="c" * 40, ref="refs/tags/v0.2.0"))
     setup.world.no_source = True
     assert commands.update(setup.ctx) == 0
-    assert setup.lines[0] == f"minix v{version('minix')} -> v0.2.0"  # the stub of init pins the tag of this minix
+    assert setup.lines[0] == f"minix v{version('minix')} -> v0.2.0"
 
 
 def test_update_of_an_unknown_input_stops_and_keeps_the_lock(tmp_path: Path) -> None:
@@ -106,7 +105,7 @@ def test_update_outside_a_workspace_says_where_to_go(setup: Setup) -> None:
 
 @pytest.mark.parametrize(
     ("ref", "name"),
-    [("refs/tags/v0.2.0", "v0.2.0"), ("v1.2", "v1.2"), ("release", None), ("main", None), (None, None)],
+    [("refs/tags/v0.2.0", "v0.2.0"), ("v1.2", None), ("release", None), ("main", None), (None, None)],
 )
 def test_tag_name(ref: str | None, name: str | None) -> None:
     assert tag_name(ref) == name
@@ -139,7 +138,9 @@ def pynix_node(tag: str, rev: str) -> dict[str, object]:
     }
 
 
-def nested_lock(minix_rev: str, minix_hash: str, pynix_tag: str, pynix_rev: str, minix_ref: str = "release") -> str:
+def nested_lock(
+    minix_rev: str, minix_hash: str, pynix_tag: str, pynix_rev: str, minix_ref: str = "refs/tags/v0.1.0"
+) -> str:
     """A `flake.lock` of a workspace: `minix` holds the nested input `pynix`, and the pin of nixpkgs has a date."""
     lock = json.loads(lock_json(nar_hash=minix_hash, rev=minix_rev, ref=minix_ref))
     lock["nodes"]["minix"]["inputs"] = {"pynix": "pynix"}
@@ -151,7 +152,7 @@ def nested_lock(minix_rev: str, minix_hash: str, pynix_tag: str, pynix_rev: str,
 def moving(tmp_path: Path, home_fragments: list[dict], *, pynix_moves: bool = True, **world: object) -> Setup:
     """A workspace whose lock moves `minix` and (when `pynix_moves`) the nested `pynix` from rc.2 to rc.3."""
     new_tag, new_rev = ("pynix-v0.1.0-rc.3", "q" * 40) if pynix_moves else ("pynix-v0.1.0-rc.2", "p" * 40)
-    after = nested_lock("c" * 40, "sha256-BBBB", new_tag, new_rev)
+    after = nested_lock("c" * 40, "sha256-BBBB", new_tag, new_rev, minix_ref="refs/tags/v0.2.0")
     setup = initialized(tmp_path, update_to=after, **world)
     (setup.ws / "flake.lock").write_text(nested_lock("a" * 40, "sha256-AAAA", "pynix-v0.1.0-rc.2", "p" * 40))
     (setup.ws / "home.json").write_text(json.dumps({"user": "ada", "fragments": home_fragments}))
@@ -159,17 +160,13 @@ def moving(tmp_path: Path, home_fragments: list[dict], *, pynix_moves: bool = Tr
     return setup
 
 
-def serve(setup: Setup, tmp_path: Path, versions: tuple[str, str], changelog: Path | None = CHANGELOG_DIR) -> None:
-    """Make `nix flake archive` give a minix source for each side of the update and a `pynix` source with a changelog.
-
-    `versions` is the `version` of `pyproject.toml` in the minix source, before and after.
-    """
+def serve(setup: Setup, tmp_path: Path, changelog: Path | None = CHANGELOG_DIR) -> None:
+    """Make `nix flake archive` give a minix source for each side of the update and a `pynix` source with a changelog."""
 
     def archive(argv):
         side = 1 if setup.world.updated else 0
         source = tmp_path / f"minix-source-{side}"
         source.mkdir(parents=True, exist_ok=True)
-        (source / "pyproject.toml").write_text(f'[project]\nname = "minix"\nversion = "{versions[side]}"\n')
         pynix = changelog or tmp_path / "no-changelog"
         pynix.mkdir(exist_ok=True)
         tree = {
@@ -181,39 +178,26 @@ def serve(setup: Setup, tmp_path: Path, versions: tuple[str, str], changelog: Pa
     setup.fake.on(NIX + ("flake", "archive"), archive)
 
 
-def test_update_names_two_releases_by_the_version_of_the_source(tmp_path: Path) -> None:
+def test_update_names_a_release_that_follows_a_branch_by_the_short_revision(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("0.2.0", "0.3.0"))
-    assert commands.update(setup.ctx) == 0, setup.lines
-    assert setup.lines[0] == "minix v0.2.0 -> v0.3.0"
-    assert "(" not in setup.lines[0]
-
-
-def test_update_falls_back_to_the_short_revision(tmp_path: Path) -> None:
-    setup = moving(tmp_path, [GIT], no_source=True)
+    (setup.ws / "flake.lock").write_text(
+        nested_lock("a" * 40, "sha256-AAAA", "pynix-v0.1.0-rc.2", "p" * 40, minix_ref="main")
+    )
+    setup.world.update_to = nested_lock("c" * 40, "sha256-BBBB", "pynix-v0.1.0-rc.3", "q" * 40, minix_ref="main")
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines[0] == f"minix {'a' * 7} -> {'c' * 7}"
 
 
-def test_update_falls_back_to_the_git_ref(tmp_path: Path) -> None:
-    setup = moving(tmp_path, [GIT], no_source=True)
-    setup.world.update_to = nested_lock(
-        "c" * 40, "sha256-BBBB", "pynix-v0.1.0-rc.3", "q" * 40, minix_ref="refs/tags/v0.4.0"
-    )
-    assert commands.update(setup.ctx) == 0, setup.lines
-    assert setup.lines[0] == f"minix {'a' * 7} -> v0.4.0"
-
-
 def test_update_prints_the_age_of_each_pinned_nixpkgs(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
+    serve(setup, tmp_path)
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines[1] == f"nixpkgs {NIXPKGS_REV[:8]}, 13 days old"
 
 
 def test_update_shows_the_changelog_lines_that_touch_an_option_that_home_py_sets(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
+    serve(setup, tmp_path)
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines == [
         "minix v0.1.0 -> v0.2.0",
@@ -225,19 +209,9 @@ def test_update_shows_the_changelog_lines_that_touch_an_option_that_home_py_sets
     assert (setup.ws / "flake.lock").read_text() == setup.world.update_to
 
 
-def test_update_uses_the_provenance_key_to_name_the_field(tmp_path: Path) -> None:
-    setup = moving(tmp_path, [BASH])
-    (setup.ws / "home.json").write_text(
-        json.dumps({"user": "ada", "fragments": [BASH], "provenance": {"Git": ["programs.git"]}})
-    )
-    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
-    assert commands.update(setup.ctx) == 0, setup.lines
-    assert "  programs.git.enable: bool -> enum  [Git]" in setup.lines
-
-
 def test_update_says_when_no_change_touches_an_option_that_home_py_sets(tmp_path: Path) -> None:
     setup = moving(tmp_path, [BASH])
-    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
+    serve(setup, tmp_path)
     assert commands.update(setup.ctx) == 0, setup.lines
     assert "pynix-v0.1.0-rc.2 -> pynix-v0.1.0-rc.3: no change to an option that home.py sets" in setup.lines
     assert not [line for line in setup.lines if "changes options" in line]
@@ -245,7 +219,7 @@ def test_update_says_when_no_change_touches_an_option_that_home_py_sets(tmp_path
 
 def test_update_prints_nothing_about_pynix_when_it_did_not_move(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT], pynix_moves=False)
-    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
+    serve(setup, tmp_path)
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines == [
         "minix v0.1.0 -> v0.2.0",
@@ -256,7 +230,7 @@ def test_update_prints_nothing_about_pynix_when_it_did_not_move(tmp_path: Path) 
 
 def test_update_says_when_the_changelog_of_pynix_cannot_be_read(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("0.1.0", "0.2.0"), changelog=tmp_path / "empty")
+    serve(setup, tmp_path, changelog=tmp_path / "empty")
     assert commands.update(setup.ctx) == 0, setup.lines
     assert "pynix changed, but its changelog could not be read" in setup.lines
     assert setup.lines[-1] == "next: run minix apply to use it"
@@ -265,7 +239,7 @@ def test_update_says_when_the_changelog_of_pynix_cannot_be_read(tmp_path: Path) 
 def test_update_reads_home_json_when_home_py_was_not_compiled_yet(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
     (setup.ws / "home.json").unlink()
-    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
+    serve(setup, tmp_path)
     assert commands.update(setup.ctx) == 0, setup.lines
     assert "pynix-v0.1.0-rc.2 -> pynix-v0.1.0-rc.3: no change to an option that home.py sets" in setup.lines
 
@@ -320,8 +294,7 @@ def test_a_pin_inside_the_minix_node_has_an_age_too() -> None:
     assert nixpkgs_ages(lock, NOW) == ["nixpkgs e7439b6b, 13 days old"]
 
 
-def test_update_names_a_release_that_follows_a_tag_by_the_tag_not_by_the_source(tmp_path: Path) -> None:
-    """The learner moves the tag in the stub before `update`, so the source of the old lock is the new source."""
+def test_update_names_a_release_that_follows_a_tag_by_the_tag(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
     (setup.ws / "flake.lock").write_text(
         nested_lock("a" * 40, "sha256-AAAA", "pynix-v0.1.0-rc.2", "p" * 40, minix_ref="refs/tags/v0.3.0")
@@ -329,6 +302,6 @@ def test_update_names_a_release_that_follows_a_tag_by_the_tag_not_by_the_source(
     setup.world.update_to = nested_lock(
         "c" * 40, "sha256-BBBB", "pynix-v0.1.0-rc.3", "q" * 40, minix_ref="refs/tags/v0.4.0"
     )
-    serve(setup, tmp_path, ("0.4.0", "0.4.0"))
+    serve(setup, tmp_path)
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines[0] == "minix v0.3.0 -> v0.4.0"
