@@ -9,7 +9,8 @@
   in `flake.nix` and run `minix update`.
 - `minix --version` and `__version__` read the version from the package metadata. The version lives only in
   `pyproject.toml` and `CHANGELOG.md` (decision 056).
-- `minix update` names the release of minix by the `version` of its source. It no longer reads `provenance/inputs.json`.
+- `minix update` names a release by the tag of the lock. A pin that follows a branch takes the `version` of its source.
+  It no longer reads `provenance/inputs.json`.
 - The pair check (the Home Manager and the nixpkgs that `pynix_hm` records against `flake.lock`) is the check `lockpair` of
   `scripts/check_nix.py`, which the required Testee task `test:full` runs. Every commit proves it.
 - The changelog headings follow the form of `pm-stack cycle`: `## VERSION (YYYY-MM-DD)`.

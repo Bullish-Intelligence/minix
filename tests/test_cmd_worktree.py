@@ -4,6 +4,7 @@ The tests use real git and a fake Nix. A worktree keeps its own state in its git
 repository share one lock, because they change one home.
 """
 
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -36,7 +37,7 @@ def test_update_in_a_worktree_writes_its_log_in_the_worktree_git_folder(setup: S
     wt = add_worktree(setup)
     setup.world.ws = wt  # the fake `nix flake update` writes the new lock here
     assert commands.update(setup.ctx, directory=wt) == 0, setup.lines
-    assert setup.lines[0] == "minix v0.1.0 -> v0.1.1"
+    assert setup.lines[0] == f"minix v{version('minix')} -> v0.1.1"  # the lock of init pins the tag of this minix"
     git_dir = Path(setup.git("-C", str(wt), "rev-parse", "--absolute-git-dir").strip())
     assert git_dir != setup.ws / ".git"
     assert (git_dir / "minix" / "last.log").is_file()

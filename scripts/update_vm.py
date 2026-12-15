@@ -6,12 +6,12 @@ The check needs `/dev/kvm`. It never counts for green. It reuses the helpers of 
 
 The host makes a scratch channel. It never writes to a real repository and never makes a real tag:
 
-- a bare copy of `pynix`, with one more scratch tag `pynix-v0.7.0-rc.93`. The tag has the tree of `pynix-v0.7.0`,
+- a bare copy of `pynix`, with one more scratch tag `pynix-v0.8.0-rc.93`. The tag has the tree of `pynix-v0.8.0`,
   and a changelog section with one line that names `home.sessionVariables`;
 - a bare `minix` repository with two scratch releases. A scratch release is one commit and one lightweight tag. The
   commit sets the version of `pyproject.toml` and `uv.lock` to the tag, so `minix init` pins the tag of the running
   minix. The release `v<version>rc91` holds the files of this checkout, so the check tests the commit under check. The
-  release `v<version>rc92` has one more change: it pins `pynix-v0.7.0-rc.93` and adds the file `~/.config/minix/release`
+  release `v<version>rc92` has one more change: it pins `pynix-v0.8.0-rc.93` and adds the file `~/.config/minix/release`
   to a home that holds the `minix` package. There is no release branch: a tag never moves, so the check moves the pin by
   the tag in `flake.nix`, as a learner does;
 - a git config that maps the two public URLs to the scratch repositories (`insteadOf`). Only the host commands of this
@@ -31,7 +31,7 @@ Cases (each prints `CHECK ok` or `CHECK FAIL` lines):
   revision and the tag of `v<version>rc91`.
 - `apply1`: `minix apply` builds the home of `v<version>rc91`; the file of `v<version>rc92` is not there.
 - `update`: the learner moves the tag in `flake.nix` to `v<version>rc92`. `minix update` prints the two release names,
-  the age of nixpkgs, the changelog line of `pynix-v0.7.0-rc.93`, and the next step. The lock holds the revision of
+  the age of nixpkgs, the changelog line of `pynix-v0.8.0-rc.93`, and the next step. The lock holds the revision of
   `v<version>rc92` and the nested `pynix` at `-rc.93`.
 - `apply2`: `minix apply` builds and switches; the file of `v<version>rc92` is there; a second apply changes nothing.
 - `again`: a second `minix update` says that minix is up to date and prints no `pynix` line.
@@ -89,7 +89,7 @@ PYNIX_URL = "https://github.com/Bullish-Intelligence/pynix"
 # follow the version of `pyproject.toml`.
 VERSION = re.search(r'^version = "(.*)"', (ROOT / "pyproject.toml").read_text(), re.MULTILINE)[1]
 R1, R2 = f"v{VERSION}rc91", f"v{VERSION}rc92"
-PYNIX_OLD, PYNIX_NEW = "pynix-v0.7.0", "pynix-v0.7.0-rc.93"
+PYNIX_OLD, PYNIX_NEW = "pynix-v0.8.0", "pynix-v0.8.0-rc.93"
 STAMP = "2026-10-21T12:00:00+00:00"  # a fixed date: the same inputs make the same commits, so a second run finds a warm store
 MARKER = ".config/minix/release"  # the visible change of R2, in the learner's home
 # What the scratch copy of this checkout leaves out: state of tools, caches, and links of the workspace.
@@ -99,7 +99,7 @@ SKIP_TOP = {
 }  # fmt: skip
 SOURCE_PYNIX = os.environ.get("MINIX_VM_PYNIX", PYNIX_URL)
 
-# The line that the changelog of pynix-v0.7.0-rc.93 names. Its form is the form of `pynix.changelog` (a type change).
+# The line that the changelog of pynix-v0.8.0-rc.93 names. Its form is the form of `pynix.changelog` (a type change).
 CHANGE_LINE = "home.sessionVariables: attribute set of (string or signed integer) -> attribute set of string"
 SECTION = f"""## {PYNIX_NEW}
 
@@ -227,7 +227,7 @@ def prepare_repos() -> tuple[Path, Path, Path, Path]:
     tree_new = g(pynix, "rev-parse", f"{PYNIX_NEW}^{{commit}}:src").strip()
     av.check(
         "repos",
-        "the src tree of the scratch tag equals the src tree of pynix-v0.7.0 (the pair check holds)",
+        "the src tree of the scratch tag equals the src tree of pynix-v0.8.0 (the pair check holds)",
         tree_old,
         tree_new,
     )
@@ -504,7 +504,7 @@ def case_init(ctx: dict) -> None:
     check("init", "the lock names the public URL", MINIX_URL, original.get("url"))
     check(
         "init",
-        "the lock holds pynix at pynix-v0.7.0",
+        "the lock holds pynix at pynix-v0.8.0",
         PYNIX_OLD,
         nested_pynix(lock)["locked"]["ref"].removeprefix("refs/tags/"),
     )

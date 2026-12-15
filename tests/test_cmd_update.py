@@ -29,7 +29,7 @@ def setup(tmp_path: Path) -> Setup:
 
 def test_update_prints_the_old_and_the_new_release(setup: Setup) -> None:
     assert commands.update(setup.ctx) == 0
-    assert setup.lines[0] == "minix v0.1.0 -> v0.1.1"
+    assert setup.lines[0] == f"minix v{version('minix')} -> v0.1.1"  # the lock of init pins the tag of this minix
     assert setup.lines[-1] == "next: run minix apply to use it"
     assert (setup.ws / "flake.lock").read_text() == NEW_LOCK
 
@@ -49,9 +49,9 @@ def test_update_with_no_new_release_says_so(tmp_path: Path) -> None:
 
 def test_update_adds_the_revision_when_two_releases_share_a_name(tmp_path: Path) -> None:
     setup = initialized(tmp_path, update_to=NEW_LOCK)
-    setup.world.new_version = "0.1.0"
+    setup.world.new_version = version("minix")
     assert commands.update(setup.ctx) == 0
-    assert setup.lines[0] == f"minix v0.1.0 ({'a' * 7}) -> v0.1.0 ({'c' * 7})"
+    assert setup.lines[0] == f"minix v{version('minix')} ({'a' * 7}) -> v{version('minix')} ({'c' * 7})"
 
 
 def test_update_does_not_save_or_switch(setup: Setup) -> None:
@@ -318,3 +318,17 @@ def test_a_pin_inside_the_minix_node_has_an_age_too() -> None:
         "root": "root",
     }
     assert nixpkgs_ages(lock, NOW) == ["nixpkgs e7439b6b, 13 days old"]
+
+
+def test_update_names_a_release_that_follows_a_tag_by_the_tag_not_by_the_source(tmp_path: Path) -> None:
+    """The learner moves the tag in the stub before `update`, so the source of the old lock is the new source."""
+    setup = moving(tmp_path, [GIT])
+    (setup.ws / "flake.lock").write_text(
+        nested_lock("a" * 40, "sha256-AAAA", "pynix-v0.1.0-rc.2", "p" * 40, minix_ref="refs/tags/v0.3.0")
+    )
+    setup.world.update_to = nested_lock(
+        "c" * 40, "sha256-BBBB", "pynix-v0.1.0-rc.3", "q" * 40, minix_ref="refs/tags/v0.4.0"
+    )
+    serve(setup, tmp_path, ("0.4.0", "0.4.0"))
+    assert commands.update(setup.ctx) == 0, setup.lines
+    assert setup.lines[0] == "minix v0.3.0 -> v0.4.0"

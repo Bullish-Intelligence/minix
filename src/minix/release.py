@@ -74,14 +74,15 @@ class Release:
 def read_release(lock: Mapping[str, Any], name: str, source: str | None) -> Release:
     """The release of the input `name`.
 
-    For minix, the name comes from the version of its source. For every input,
-    the git ref comes next, then the short revision.
+    The name is the tag of the lock, when the input follows a tag. A branch has no tag, so minix then takes the version
+    of its source. Last comes the short revision.
     """
     node = locked_node(lock, name)
     locked, original = node.get("locked", {}), node.get("original", {})
     rev = locked.get("rev")
+    tag = tag_name(locked.get("ref")) or tag_name(original.get("ref"))
     own = source_version(source) if name == "minix" else None
-    label = own or tag_name(locked.get("ref")) or tag_name(original.get("ref")) or (rev[:7] if rev else None)
+    label = tag or own or (rev[:7] if rev else None)
     return Release(label or "unknown", locked.get("narHash"), rev)
 
 
