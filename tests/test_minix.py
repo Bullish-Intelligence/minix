@@ -1,6 +1,7 @@
 """The minix layer and its parts: the values that the engine reads (009-D26, 009-D29, 009-D30)."""
 
 import os
+import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,8 +17,9 @@ from minix.nix import NixRunner, with_features
 from minix.workspace import find_workspace, stub_url, tilde
 
 
-def test_version() -> None:
-    assert __version__ == "0.7.0"
+def test_version_is_the_version_of_pyproject() -> None:
+    project = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text())["project"]
+    assert __version__ == project["version"]
 
 
 def test_the_layer_names_the_files_and_the_build_attribute() -> None:

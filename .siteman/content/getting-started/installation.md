@@ -11,7 +11,7 @@ Minix requires Nix and a systemd user manager. It runs on Linux with or without 
 Install the package from a release tag with Nix:
 
 ```sh
-nix profile install github:Bullish-Intelligence/minix?ref=refs/tags/v0.6.2#minix
+nix profile install github:Bullish-Intelligence/minix?ref=refs/tags/vX.Y.Z#minix
 ```
 
 The flake also exposes `minix` as its default package. The repository README documents a local build:

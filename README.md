@@ -247,14 +247,18 @@ The Nix check `zellij` in `scripts/check_nix.py` and `tests/test_zellij_source.p
 
 ## Release
 
+Land all work on `main`, with the text of the release under `## Unreleased` in `CHANGELOG.md`. Then release from the
+main checkout:
+
 ```bash
-devenv shell -- scripts/release.sh v0.1.0-rc.1
+devenv shell -- pm-stack cycle minix VERSION
 ```
 
-The job needs a GREEN `testee status` for the commit at HEAD. It checks the locks and the pair of `pynix_hm` with
-Home Manager and nixpkgs, writes `provenance/` and `CHANGELOG.md`, makes one release commit, and makes the annotated
-tag. It never pushes. It prints the two push commands. The release commit needs a GREEN `testee verify` before you
-push it.
+`VERSION` has no `v`. The command opens a release lane, sets the version in `pyproject.toml` and `uv.lock`, renames
+`## Unreleased` to `## VERSION (YYYY-MM-DD)` and adds an empty `## Unreleased`, verifies, lands on `main`, and pushes
+the tag `vVERSION`. The version lives only in `pyproject.toml` and `CHANGELOG.md`. The code reads it from the package
+metadata. Every commit proves the pair of `pynix_hm` with Home Manager and nixpkgs through the Testee task `check:pair`.
+`minix init` pins the tag of the running minix, so a release tag never moves.
 
 ## Contributing
 

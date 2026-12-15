@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -460,7 +461,10 @@ def test_the_stub_keeps_the_url_that_it_holds(setup: Setup) -> None:
     stub = setup.ws / "flake.nix"
     stub.write_text(stub.read_text().replace("Bullish-Intelligence/minix", "example.org/mine"))
     assert apply(setup) == 0
-    assert 'inputs.minix.url = "git+https://github.com/example.org/mine?ref=release";' in stub.read_text()
+    assert (
+        f'inputs.minix.url = "git+https://github.com/example.org/mine?ref=refs/tags/v{version("minix")}";'
+        in stub.read_text()
+    )
 
 
 def test_an_unchanged_stub_needs_no_lock_but_the_input_packages_are_built_on_every_run(setup: Setup) -> None:

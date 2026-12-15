@@ -1,3 +1,6 @@
 """minix — The home layer of Basix v2: one typed home.py, applied as a standalone Home Manager configuration."""
 
-__version__ = "0.7.0"
+from importlib.metadata import version
+
+__version__ = version("minix")
+"""The version of the installed package. It lives in `pyproject.toml` only (decision 056)."""

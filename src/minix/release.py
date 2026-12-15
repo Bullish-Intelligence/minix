@@ -1,5 +1,5 @@
 """What `minix update` prints: release names, the age of each pinned nixpkgs, and the part of the `pynix` changelog
-that names an option path of the workspace (009-D10, 009-D48, 009-D54, 010-D31).
+that names an option path of the workspace (009-D10, 009-D48, 009-D54).
 
 A copy of `basix.release` of Basix v2; 010-D32 moves it into `pynix_engine` later.
 
@@ -39,18 +39,6 @@ def source_version(path: str | None) -> str | None:
     return f"v{version}" if version else None
 
 
-def source_tag(path: str | None) -> str | None:
-    """The `tag` key of `provenance/inputs.json` in a locked source: the release job records the tag there (010-D31)."""
-    if not path:
-        return None
-    try:
-        data = json.loads((Path(path) / "provenance" / "inputs.json").read_text())
-    except (OSError, ValueError):
-        return None
-    tag = data.get("tag") if isinstance(data, dict) else None
-    return tag if isinstance(tag, str) and tag else None
-
-
 def read_lock(path: Path) -> dict[str, Any]:
     try:
         return json.loads(path.read_text())
@@ -86,13 +74,13 @@ class Release:
 def read_release(lock: Mapping[str, Any], name: str, source: str | None) -> Release:
     """The release of the input `name`.
 
-    For minix, the name comes from the tag that its source records, else the version of its source. For every input,
-    the git ref comes next, then the short revision (010-D31).
+    For minix, the name comes from the version of its source. For every input,
+    the git ref comes next, then the short revision.
     """
     node = locked_node(lock, name)
     locked, original = node.get("locked", {}), node.get("original", {})
     rev = locked.get("rev")
-    own = (source_tag(source) or source_version(source)) if name == "minix" else None
+    own = source_version(source) if name == "minix" else None
     label = own or tag_name(locked.get("ref")) or tag_name(original.get("ref")) or (rev[:7] if rev else None)
     return Release(label or "unknown", locked.get("narHash"), rev)
 

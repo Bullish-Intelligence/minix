@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -12,11 +13,11 @@ from pynix_native import Found, discover_source
 
 from minix_config import stub
 
-URL = "git+https://github.com/Bullish-Intelligence/minix?ref=release"
+URL = f"git+https://github.com/Bullish-Intelligence/minix?ref=refs/tags/v{version('minix')}"
 
 NO_INPUT = """# Managed by minix. Do not edit.
 {
-  inputs.minix.url = "git+https://github.com/Bullish-Intelligence/minix?ref=release";
+  inputs.minix.url = "@URL@";
   outputs = { self, minix }: {
     packages.x86_64-linux.compiler = minix.packages.x86_64-linux.compiler;
     homeConfigurations = (minix.lib.home {
@@ -26,11 +27,11 @@ NO_INPUT = """# Managed by minix. Do not edit.
     }).homeConfigurations;
   };
 }
-"""
+""".replace("@URL@", URL)
 
 WITH_INPUT = """# Managed by minix. Do not edit.
 {
-  inputs.minix.url = "git+https://github.com/Bullish-Intelligence/minix?ref=release";
+  inputs.minix.url = "@URL@";
   inputs.nixpkgs.follows = "minix/nixpkgs";
   inputs.example-tool.url = "github:o/example-tool";
   inputs.example-tool.inputs.nixpkgs.follows = "nixpkgs";
@@ -54,7 +55,7 @@ WITH_INPUT = """# Managed by minix. Do not edit.
       }).homeConfigurations;
     };
 }
-"""
+""".replace("@URL@", URL)
 
 
 def found(text: str) -> Found:
@@ -193,7 +194,7 @@ def test_a_bad_system_is_refused() -> None:
 
 
 def test_default_url_is_the_public_form() -> None:
-    assert stub.DEFAULT_MINIX_URL == "git+https://github.com/Bullish-Intelligence/minix?ref=release"
+    assert stub.DEFAULT_MINIX_URL == URL
     assert stub.stub_text(found(""))[0] == NO_INPUT
 
 

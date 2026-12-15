@@ -86,7 +86,7 @@ def write_share(share: Path) -> None:
     (share / "flake.lock").write_text(minix_lock())
 
 
-def lock_json(nar_hash: str = "sha256-AAAA", rev: str = "a" * 40, ref: str = "release", inputs=()) -> str:
+def lock_json(nar_hash: str = "sha256-AAAA", rev: str = "a" * 40, ref: str = "main", inputs=()) -> str:
     """A `flake.lock` with the `minix` input and the named extra inputs (each with its own nar hash)."""
     nodes: dict[str, object] = {
         "root": {"inputs": {"minix": "minix", "nixpkgs": "nixpkgs", **{name: name for name in inputs}}},

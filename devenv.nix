@@ -10,8 +10,8 @@ let
   lock = builtins.fromJSON (builtins.readFile ./flake.lock);
   pynix = builtins.fetchTree lock.nodes.pynix.locked;
 
-  # Files that no check reads: records, notes, and the release files. A change to only these reuses a verdict (Testee).
-  unread = [ "CHANGELOG.md" "provenance/**" "AGENTS.md" "CLAUDE.md" ".copyroom.json" ];
+  # Files that no check reads: records and notes. A change to only these reuses a verdict (Testee).
+  unread = [ "CHANGELOG.md" "AGENTS.md" "CLAUDE.md" ".copyroom.json" ];
   # The two VM scripts are run by the `opt:*` tasks only. The required checks do not read them.
   vmScripts = [ "scripts/apply_vm.py" "scripts/update_vm.py" ];
 
@@ -61,22 +61,40 @@ in
       uv run --no-sync ruff check src tests --output-format json | tee "$out/check:lint.ruff.json"
     '';
 
-    "check:format".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" "scripts/release.sh" "scripts/fold_changelog.sh" ];
+    "check:format".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" ];
     "check:format".exec = ''
       uv run --no-sync ruff format --check src tests
     '';
 
-    "check:types".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" "scripts/release.sh" "scripts/fold_changelog.sh" ];
+    "check:types".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" ];
     "check:types".exec = ''
       uv run --no-sync ty check src tests
     '';
 
     # The tests that run no Nix (seconds).
-    # `tests/test_release.py` runs `scripts/release.sh`, so this task reads that script.
     "test:quick".input.testee.ignores = unread ++ vmScripts ++ [ "scripts/check_nix.py" ];
     "test:quick".exec = ''
       set -o pipefail
       uv run --no-sync pytest tests
+    '';
+
+    # The pair of `pynix_hm` with Home Manager and nixpkgs, and the reference homes (the pair check moved here from the
+    # release job). The check evaluates homes through `lib.home`, so every commit proves that the pair holds.
+    # It has its own scratch and log folders, so it can run beside `test:full`.
+    "check:pair".input.testee = {
+      timeout_s = 1800;
+      reads = [
+        "scripts/check_nix.py" "flake.nix" "flake.lock" "pyproject.toml" "uv.lock" "README.md" "lib/**" "nix/**" "src/**"
+        "tests/fixtures/**"
+      ];
+    };
+    "check:pair".exec = ''
+      set -o pipefail
+      out="''${TESTEE_RUN_DIR:-.devenv/state}"
+      mkdir -p "$out"
+      export MINIX_WORK="$out/check-pair-work"
+      export MINIX_LOGS="$out/check-pair-logs"
+      uv run --no-sync python scripts/check_nix.py reference pair lockpair
     '';
 
     # All tests, then the Nix checks of `scripts/check_nix.py`: the reference drvPaths, the guard lines, the pair check,
@@ -111,15 +129,15 @@ in
 
     # Opt-in (needs /dev/kvm; never counts for green): `minix update` from one scratch minix release to the next, served
     # through `insteadOf` rules from scratch repositories, in a NixOS VM with no network (G8, 010-D31). The task makes two
-    # scratch releases with `scripts/release.sh --skip-status`. It sets its own Git identity. It makes no real
+    # scratch releases (a commit and a tag each, in a scratch clone). It sets its own Git identity. It makes no real
     # tag, no push, and no write to the collections. A run with a new tree takes about 220 s and a repeated run about 195 s (the VM is up at about 110 s); the limit is about twice that.
-    # Inputs: both scripts (`update_vm.py` imports `apply_vm.py`), the release job and `check_nix.py` that it runs, and the
-    # files of the checkout that the scratch release copies and commits.
+    # Inputs: both scripts (`update_vm.py` imports `apply_vm.py`) and the files of the checkout that the scratch
+    # release copies and commits.
     "opt:minix-update".input.testee = {
       timeout_s = 450;
       reads = [
         "scripts/**" "src/**" "lib/**" "nix/**" "flake.nix" "flake.lock" "pyproject.toml" "uv.lock" "README.md"
-        "CHANGELOG.md" "provenance/**" "tests/fixtures/**"
+        "CHANGELOG.md" "tests/fixtures/**"
       ];
     };
     "opt:minix-update".exec = ''

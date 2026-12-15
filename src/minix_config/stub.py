@@ -27,6 +27,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
+from importlib.metadata import version
 from pathlib import Path
 
 from pynix_native import DiscoveryError, Found, FoundInput, FoundNixpkgsPin, discover
@@ -45,8 +46,8 @@ __all__ = [
     "write_stub",
 ]
 
-DEFAULT_MINIX_URL = "git+https://github.com/Bullish-Intelligence/minix?ref=release"
-"""The URL of `minix` in the stub (010-D15). The release channel is the branch `release`."""
+DEFAULT_MINIX_URL = f"git+https://github.com/Bullish-Intelligence/minix?ref=refs/tags/v{version('minix')}"
+"""The URL of `minix` in the stub: the release tag of the running minix."""
 DEFAULT_SYSTEM = "x86_64-linux"
 FIRST_LINE = "# Managed by minix. Do not edit."
 

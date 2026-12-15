@@ -1,6 +1,7 @@
 """`minix init`: the workspace, made offline (009-D2, 009-D29, G9)."""
 
 import json
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -57,7 +58,7 @@ def test_init_writes_the_lock_from_the_files_of_the_package(setup: Setup) -> Non
     assert minix["original"] == {
         "type": "git",
         "url": "https://github.com/Bullish-Intelligence/minix",
-        "ref": "release",
+        "ref": f"refs/tags/v{version('minix')}",
     }
     assert minix["locked"] == {
         **minix["original"],

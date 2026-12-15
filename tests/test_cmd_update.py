@@ -2,6 +2,7 @@
 `pynix` changelog that names an option of `home.py`, and make the input packages (009-D10, 009-D48, 009-D54)."""
 
 import json
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -59,11 +60,11 @@ def test_update_does_not_save_or_switch(setup: Setup) -> None:
     assert not [t for t in setup.trace() if t.startswith("activate") or t == "build"]
 
 
-def test_update_reads_the_revision_and_the_tag_when_the_source_is_not_there(tmp_path: Path) -> None:
+def test_update_reads_the_tags_of_the_lock_when_the_source_is_not_there(tmp_path: Path) -> None:
     setup = initialized(tmp_path, update_to=lock_json(nar_hash="sha256-BBBB", rev="c" * 40, ref="refs/tags/v0.2.0"))
     setup.world.no_source = True
     assert commands.update(setup.ctx) == 0
-    assert setup.lines[0] == "minix aaaaaaa -> v0.2.0"
+    assert setup.lines[0] == f"minix v{version('minix')} -> v0.2.0"  # the stub of init pins the tag of this minix
 
 
 def test_update_of_an_unknown_input_stops_and_keeps_the_lock(tmp_path: Path) -> None:
@@ -158,21 +159,17 @@ def moving(tmp_path: Path, home_fragments: list[dict], *, pynix_moves: bool = Tr
     return setup
 
 
-def serve(
-    setup: Setup, tmp_path: Path, tags: tuple[str | None, str | None], changelog: Path | None = CHANGELOG_DIR
-) -> None:
+def serve(setup: Setup, tmp_path: Path, versions: tuple[str, str], changelog: Path | None = CHANGELOG_DIR) -> None:
     """Make `nix flake archive` give a minix source for each side of the update and a `pynix` source with a changelog.
 
-    `tags` is the `tag` key of `provenance/inputs.json` before and after; None leaves the file out.
+    `versions` is the `version` of `pyproject.toml` in the minix source, before and after.
     """
 
     def archive(argv):
         side = 1 if setup.world.updated else 0
         source = tmp_path / f"minix-source-{side}"
-        (source / "provenance").mkdir(parents=True, exist_ok=True)
-        (source / "pyproject.toml").write_text('[project]\nname = "minix"\nversion = "0.1.0"\n')
-        if tags[side]:
-            (source / "provenance" / "inputs.json").write_text(json.dumps({"tag": tags[side], "inputs": {}}))
+        source.mkdir(parents=True, exist_ok=True)
+        (source / "pyproject.toml").write_text(f'[project]\nname = "minix"\nversion = "{versions[side]}"\n')
         pynix = changelog or tmp_path / "no-changelog"
         pynix.mkdir(exist_ok=True)
         tree = {
@@ -184,27 +181,12 @@ def serve(
     setup.fake.on(NIX + ("flake", "archive"), archive)
 
 
-def test_update_names_two_releases_by_the_tag_of_inputs_json(tmp_path: Path) -> None:
+def test_update_names_two_releases_by_the_version_of_the_source(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("v0.2.0-rc.1", "v0.2.0-rc.2"))
+    serve(setup, tmp_path, ("0.2.0", "0.3.0"))
     assert commands.update(setup.ctx) == 0, setup.lines
-    assert setup.lines[0] == "minix v0.2.0-rc.1 -> v0.2.0-rc.2"
-
-
-def test_update_tells_two_rcs_of_one_version_apart(tmp_path: Path) -> None:
-    """The two sources hold the same `version` in `pyproject.toml`; only the recorded tag differs."""
-    setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"))
-    assert commands.update(setup.ctx) == 0, setup.lines
-    assert setup.lines[0] == "minix v0.1.0-rc.1 -> v0.1.0-rc.2"
+    assert setup.lines[0] == "minix v0.2.0 -> v0.3.0"
     assert "(" not in setup.lines[0]
-
-
-def test_update_falls_back_to_the_version_when_inputs_json_has_no_tag(tmp_path: Path) -> None:
-    setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("v0.3.0", None))
-    assert commands.update(setup.ctx) == 0, setup.lines
-    assert setup.lines[0] == "minix v0.3.0 -> v0.1.0"
 
 
 def test_update_falls_back_to_the_short_revision(tmp_path: Path) -> None:
@@ -224,17 +206,17 @@ def test_update_falls_back_to_the_git_ref(tmp_path: Path) -> None:
 
 def test_update_prints_the_age_of_each_pinned_nixpkgs(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"))
+    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines[1] == f"nixpkgs {NIXPKGS_REV[:8]}, 13 days old"
 
 
 def test_update_shows_the_changelog_lines_that_touch_an_option_that_home_py_sets(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"))
+    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines == [
-        "minix v0.1.0-rc.1 -> v0.1.0-rc.2",
+        "minix v0.1.0 -> v0.2.0",
         f"nixpkgs {NIXPKGS_REV[:8]}, 13 days old",
         "pynix-v0.1.0-rc.3 changes options that home.py sets:",
         "  programs.git.enable: bool -> enum  [Git]",
@@ -248,14 +230,14 @@ def test_update_uses_the_provenance_key_to_name_the_field(tmp_path: Path) -> Non
     (setup.ws / "home.json").write_text(
         json.dumps({"user": "ada", "fragments": [BASH], "provenance": {"Git": ["programs.git"]}})
     )
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"))
+    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
     assert commands.update(setup.ctx) == 0, setup.lines
     assert "  programs.git.enable: bool -> enum  [Git]" in setup.lines
 
 
 def test_update_says_when_no_change_touches_an_option_that_home_py_sets(tmp_path: Path) -> None:
     setup = moving(tmp_path, [BASH])
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"))
+    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
     assert commands.update(setup.ctx) == 0, setup.lines
     assert "pynix-v0.1.0-rc.2 -> pynix-v0.1.0-rc.3: no change to an option that home.py sets" in setup.lines
     assert not [line for line in setup.lines if "changes options" in line]
@@ -263,10 +245,10 @@ def test_update_says_when_no_change_touches_an_option_that_home_py_sets(tmp_path
 
 def test_update_prints_nothing_about_pynix_when_it_did_not_move(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT], pynix_moves=False)
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"))
+    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
     assert commands.update(setup.ctx) == 0, setup.lines
     assert setup.lines == [
-        "minix v0.1.0-rc.1 -> v0.1.0-rc.2",
+        "minix v0.1.0 -> v0.2.0",
         f"nixpkgs {NIXPKGS_REV[:8]}, 13 days old",
         "next: run minix apply to use it",
     ]
@@ -274,7 +256,7 @@ def test_update_prints_nothing_about_pynix_when_it_did_not_move(tmp_path: Path) 
 
 def test_update_says_when_the_changelog_of_pynix_cannot_be_read(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"), changelog=tmp_path / "empty")
+    serve(setup, tmp_path, ("0.1.0", "0.2.0"), changelog=tmp_path / "empty")
     assert commands.update(setup.ctx) == 0, setup.lines
     assert "pynix changed, but its changelog could not be read" in setup.lines
     assert setup.lines[-1] == "next: run minix apply to use it"
@@ -283,7 +265,7 @@ def test_update_says_when_the_changelog_of_pynix_cannot_be_read(tmp_path: Path) 
 def test_update_reads_home_json_when_home_py_was_not_compiled_yet(tmp_path: Path) -> None:
     setup = moving(tmp_path, [GIT])
     (setup.ws / "home.json").unlink()
-    serve(setup, tmp_path, ("v0.1.0-rc.1", "v0.1.0-rc.2"))
+    serve(setup, tmp_path, ("0.1.0", "0.2.0"))
     assert commands.update(setup.ctx) == 0, setup.lines
     assert "pynix-v0.1.0-rc.2 -> pynix-v0.1.0-rc.3: no change to an option that home.py sets" in setup.lines
 

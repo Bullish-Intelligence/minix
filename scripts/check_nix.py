@@ -14,6 +14,9 @@ The checks (the reference drvPaths come from the spikes SG35 and SG42c):
 - `guard`: a changed `home.py`, a changed file that it read, a new file in a folder that it listed, and a file that it
   could not find stop the evaluation with one line. A file that Git does not know stops it too.
 - `pair`: a `pynix_hm` that records another Home Manager or nixpkgs stops the evaluation and names both pairs.
+- `lockpair`: the Home Manager and the nixpkgs that the locked `pynix_hm` records are the ones of `flake.lock`, and
+  Home Manager follows the nixpkgs of the lock. The task `check:pair` runs `reference`, `pair`, and `lockpair`, so every
+  commit proves the pair.
 - `input`: `Input(...)` on Home Manager. The typed classes of the input package and a native module give one drvPath.
 - `advanced`: `Force`, `Before`, `After`, and `Order` of `nixdantic` work inside `options=[...]` (L128).
 - `unit_hatch`: a second piece with the same unit name adds keys to the unit of a `Service` (I7). `X-SwitchMethod` joins
@@ -364,6 +367,33 @@ def check_pair(tools: Tools) -> None:
         first_error(out),
     )
     expect("pair: the same stub evaluates with the real pynix", len(tools.drv(ws)) == 32, "")
+
+
+def check_lockpair(tools: Tools) -> None:
+    lock = json.loads((ROOT / "flake.lock").read_text())["nodes"]
+    record = (pynix_source() / "src" / "pynix_hm" / "_generation.py").read_text()
+
+    def recorded(key: str) -> str | None:
+        found = re.search(rf'"{key}":\s*"([0-9a-f]{{40}})"', record)
+        return found[1] if found else None
+
+    def resolve(follows: str | list[str]) -> str:
+        """The node that an input of Home Manager names: a node name, or a path from the root."""
+        if isinstance(follows, str):
+            return follows
+        node = lock["root"]["inputs"][follows[0]]
+        for name in follows[1:]:
+            node = lock[node]["inputs"][name]
+        return node
+
+    hm_nixpkgs = lock[resolve(lock["home-manager"]["inputs"]["nixpkgs"])]["locked"]["rev"]
+    want = {"home-manager": lock["home-manager"]["locked"]["rev"], "nixpkgs": lock["nixpkgs"]["locked"]["rev"]}
+    have = {key: recorded(key) for key in want}
+    expect(
+        "lockpair: pynix_hm records the Home Manager and the nixpkgs of flake.lock",
+        have == want and hm_nixpkgs == want["nixpkgs"],
+        f"pynix_hm records {have}; flake.lock holds {want}; Home Manager follows nixpkgs {hm_nixpkgs}",
+    )
 
 
 def pynix_source() -> Path:
@@ -1121,6 +1151,7 @@ def main() -> int:
         check_more_cases,
         check_guard,
         check_pair,
+        check_lockpair,
         check_input,
         check_named,
         check_advanced,

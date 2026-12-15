@@ -1,6 +1,24 @@
 # Changelog
 
-## v0.7.0
+## Unreleased
+
+### Changed
+
+- `minix init` and the stub pin the release tag of the running minix, `?ref=refs/tags/vX.Y.Z`. The `release` branch
+  channel is gone: the branch stays on the remote at v0.7.0 and moves no more. To move to a new release, change the tag
+  in `flake.nix` and run `minix update`.
+- `minix --version` and `__version__` read the version from the package metadata. The version lives only in
+  `pyproject.toml` and `CHANGELOG.md` (decision 056).
+- `minix update` names the release of minix by the `version` of its source. It no longer reads `provenance/inputs.json`.
+- The pair check (the Home Manager and the nixpkgs that `pynix_hm` records against `flake.lock`) is the Testee task
+  `check:pair`. Every commit proves it.
+- The changelog headings follow the form of `pm-stack cycle`: `## VERSION (YYYY-MM-DD)`.
+
+### Removed
+
+- `scripts/release.sh`, `scripts/fold_changelog.sh`, and `provenance/`. Release with `pm-stack cycle minix VERSION`.
+
+## 0.7.0 (2026-12-14)
 
 ```text
 minix 0.7.0 (pynix pynix-v0.8.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -17,7 +35,7 @@ Previous: v0.6.3. Commits since then: 3.
 - Fold the `## Unreleased` section into the new section of a release. `scripts/release.sh` calls
   `scripts/fold_changelog.sh`. The `## Unreleased` heading no longer stays below the new release heading.
 
-## v0.6.3
+## 0.6.3 (2026-12-04)
 
 ```text
 minix 0.6.3 (pynix pynix-v0.8.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -26,7 +44,7 @@ Previous: v0.6.2. Commits since then: 2.
 - Add the portfolio showcase text
 ```
 
-## v0.6.2
+## 0.6.2 (2026-11-29)
 
 ```text
 minix 0.6.2 (pynix pynix-v0.7.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -38,7 +56,7 @@ Previous: v0.6.1. Commits since then: 5.
 - Pin siteman v0.3.0
 ```
 
-## v0.6.1
+## 0.6.1 (2026-11-28)
 
 ```text
 minix 0.6.1 (pynix pynix-v0.7.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -48,7 +66,7 @@ Previous: v0.6.0. Commits since then: 3.
 - Ignore projectman workspaces
 ```
 
-## v0.6.0
+## 0.6.0 (2026-11-15)
 
 ```text
 minix 0.6.0 (pynix pynix-v0.7.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -62,7 +80,7 @@ Previous: v0.5.2. Commits since then: 3.
   that changed. It builds no home, switches nothing, checks no service, and makes no commit. Use it in a gitman lane,
   then run `minix apply` in the main checkout.
 
-## v0.5.2
+## 0.5.2 (2026-10-31)
 
 ```text
 minix 0.5.2 (pynix pynix-v0.7.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -71,7 +89,7 @@ Previous: v0.5.1. Commits since then: 2.
 - Verify the Hyprland config against the built home
 ```
 
-## v0.5.1
+## 0.5.1 (2026-10-30)
 
 ```text
 minix 0.5.1 (pynix pynix-v0.7.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -82,7 +100,7 @@ Previous: v0.5.0. Commits since then: 4.
 - Test the helper NameError and failing import text
 ```
 
-## v0.5.0
+## 0.5.0 (2026-10-30)
 
 ```text
 minix 0.5.0 (pynix pynix-v0.6.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -98,7 +116,7 @@ Previous: v0.4.2. Commits since then: 9.
 - Check the input packages again at evaluation
 ```
 
-## v0.4.2
+## 0.4.2 (2026-10-30)
 
 ```text
 minix 0.4.2 (pynix pynix-v0.5.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -114,7 +132,7 @@ Previous: v0.4.1. Commits since then: 9.
 - Let Service and Step run a Native package, and add three unit fields
 ```
 
-## v0.4.1
+## 0.4.1 (2026-10-30)
 
 ```text
 minix 0.4.1 (pynix pynix-v0.4.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -124,7 +142,7 @@ Previous: v0.4.0. Commits since then: 3.
 - Let ~/ in args name a path in the home
 ```
 
-## v0.4.0
+## 0.4.0 (2026-10-29)
 
 ```text
 minix 0.4.0 (pynix pynix-v0.3.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -137,7 +155,7 @@ Previous: v0.3.2. Commits since then: 6.
 - Emit one Home Manager value for each user unit
 ```
 
-## v0.3.2
+## 0.3.2 (2026-10-28)
 
 ```text
 minix 0.3.2 (pynix pynix-v0.3.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -152,7 +170,7 @@ Previous: v0.3.0. Commits since then: 8.
 - README: say that pull requests are welcome and review is not promised
 ```
 
-## v0.3.1
+## 0.3.1 (2026-10-28)
 
 ```text
 minix 0.3.1 (pynix pynix-v0.3.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)
@@ -164,7 +182,7 @@ Previous: v0.3.0. Commits since then: 5.
 - README: say that pull requests are welcome and review is not promised
 ```
 
-## v0.3.0
+## 0.3.0 (2026-10-25)
 
 ```text
 minix 0.3.0 (pynix pynix-v0.3.0; nixpkgs e7439b6, 2026-10-08; Home Manager fae6e9e)

@@ -13,6 +13,12 @@ instructions, and `CLAUDE.md` is a symlink to this file.
 - Keep `uv.lock` and `devenv.lock` in Git. The machine supplies the `testee` command.
   This project pins no Testee input and sets no `testee.*` option.
 
+## Release
+
+- Release with `devenv shell -- pm-stack cycle minix VERSION` from the main checkout. Use the `stack-release` skill.
+- The version lives only in `pyproject.toml` and `CHANGELOG.md` (decision 056). Name no current version in code, docs, or tests.
+- `testee verify` runs the pair check as the task `check:pair`.
+
 ## Project configuration
 
 - `pyproject.toml` declares the package and its development dependencies.

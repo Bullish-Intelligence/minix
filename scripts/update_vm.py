@@ -8,10 +8,12 @@ The host makes a scratch channel. It never writes to a real repository and never
 
 - a bare copy of `pynix`, with one more scratch tag `pynix-v0.7.0-rc.93`. The tag has the tree of `pynix-v0.7.0`,
   and a changelog section with one line that names `home.sessionVariables`;
-- a bare `minix` repository with two scratch releases made by `scripts/release.sh --skip-status`: `v<version>-rc.91` (the
-  files of this checkout, so the check tests the commit under check) and `v<version>-rc.92` (one more commit: it pins
-  `pynix-v0.7.0-rc.93` and adds the file `~/.config/minix/release` to a home that holds the `minix` package). The branch
-  `release` is at `v<version>-rc.92`;
+- a bare `minix` repository with two scratch releases. A scratch release is one commit and one lightweight tag. The
+  commit sets the version of `pyproject.toml` and `uv.lock` to the tag, so `minix init` pins the tag of the running
+  minix. The release `v<version>rc91` holds the files of this checkout, so the check tests the commit under check. The
+  release `v<version>rc92` has one more change: it pins `pynix-v0.7.0-rc.93` and adds the file `~/.config/minix/release`
+  to a home that holds the `minix` package. There is no release branch: a tag never moves, so the check moves the pin by
+  the tag in `flake.nix`, as a learner does;
 - a git config that maps the two public URLs to the scratch repositories (`insteadOf`). Only the host commands of this
   script read it, through `GIT_CONFIG_GLOBAL`. The `~/.gitconfig` of the owner is not read.
 
@@ -25,12 +27,13 @@ repositories, and writes the `~/.gitconfig` of the learner with the same `instea
 
 Cases (each prints `CHECK ok` or `CHECK FAIL` lines):
 
-- `init`: the `minix` command of `v<version>-rc.91` is on `PATH`; `minix init` offline writes `~/minix`; its lock holds the
-  revision of `v<version>-rc.91` with `ref=release`.
-- `apply1`: `minix apply` builds the home of `v<version>-rc.91`; the file of `v<version>-rc.92` is not there.
-- `update`: `minix update` prints the two release names, the age of nixpkgs, the changelog line of `pynix-v0.7.0-rc.93`,
-  and the next step. The lock holds the revision of `v<version>-rc.92` and the nested `pynix` at `-rc.93`.
-- `apply2`: `minix apply` builds and switches; the file of `v<version>-rc.92` is there; a second apply changes nothing.
+- `init`: the `minix` command of `v<version>rc91` is on `PATH`; `minix init` offline writes `~/minix`; its lock holds the
+  revision and the tag of `v<version>rc91`.
+- `apply1`: `minix apply` builds the home of `v<version>rc91`; the file of `v<version>rc92` is not there.
+- `update`: the learner moves the tag in `flake.nix` to `v<version>rc92`. `minix update` prints the two release names,
+  the age of nixpkgs, the changelog line of `pynix-v0.7.0-rc.93`, and the next step. The lock holds the revision of
+  `v<version>rc92` and the nested `pynix` at `-rc.93`.
+- `apply2`: `minix apply` builds and switches; the file of `v<version>rc92` is there; a second apply changes nothing.
 - `again`: a second `minix update` says that minix is up to date and prints no `pynix` line.
 
 Environment (all optional):
@@ -82,9 +85,10 @@ GROUPS = ["init", "apply1", "update", "apply2", "again"]
 
 MINIX_URL = "https://github.com/Bullish-Intelligence/minix"
 PYNIX_URL = "https://github.com/Bullish-Intelligence/pynix"
-# `release.sh` checks that the tag names the version of `pyproject.toml`, so the scratch tags follow that version.
+# A scratch release sets its own version, and `minix init` pins the tag `v` and that version. The scratch versions
+# follow the version of `pyproject.toml`.
 VERSION = re.search(r'^version = "(.*)"', (ROOT / "pyproject.toml").read_text(), re.MULTILINE)[1]
-R1, R2 = f"v{VERSION}-rc.91", f"v{VERSION}-rc.92"
+R1, R2 = f"v{VERSION}rc91", f"v{VERSION}rc92"
 PYNIX_OLD, PYNIX_NEW = "pynix-v0.7.0", "pynix-v0.7.0-rc.93"
 STAMP = "2026-10-21T12:00:00+00:00"  # a fixed date: the same inputs make the same commits, so a second run finds a warm store
 MARKER = ".config/minix/release"  # the visible change of R2, in the learner's home
@@ -139,14 +143,14 @@ def ancestors() -> set[int]:
 
 
 def wait_quiet(limit: int = 7200) -> None:
-    """Wait while another session runs a VM, a verify run, a gate run, or a release job (AGENT-COMMON)."""
+    """Wait while another session runs a VM, a verify run, or a gate run (AGENT-COMMON)."""
     end = time.time() + limit
     while True:
         seen = []
         ps = subprocess.run(["ps", "-eo", "comm"], capture_output=True, text=True).stdout
         if any("qemu" in name for name in ps.split()):
             seen.append("qemu")
-        for pattern in ("testee verify", "run_gates.sh", "release.sh"):
+        for pattern in ("testee verify", "run_gates.sh"):
             found = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True).stdout.split()
             if {int(pid) for pid in found} - ancestors():
                 seen.append(pattern)
@@ -236,34 +240,34 @@ def prepare_repos() -> tuple[Path, Path, Path, Path]:
     FACTS["base"] = g(work_minix, "rev-parse", "HEAD").strip()
     g(repos, "init", "-q", "--bare", "minix.git")
     minix = repos / "minix.git"
-    g(minix, "symbolic-ref", "HEAD", "refs/heads/release")
+    g(minix, "symbolic-ref", "HEAD", "refs/heads/main")
     config = WORK / "channel.gitconfig"
     config.write_text(gitconfig(minix, pynix))
     return pynix, minix, work_minix, config
 
 
-def release(clone: Path, tag: str, config: Path) -> str:
-    """Run the release job in the scratch clone. Return the revision of the tag."""
-    env = {
-        **channel_env(config),
-        "MINIX_RELEASE_LOG": str(LOGS / f"release-{tag}"),
-        "MINIX_RELEASE_WORK": str(WORK / f"release-work-{tag}"),
-    }
-    started = time.time()
-    done = av.host(["scripts/release.sh", "--skip-status", tag], cwd=clone, env=env, check_rc=False)
-    av.log(f"   release.sh --skip-status {tag}: exit {done.returncode}, {time.time() - started:.0f} s")
-    for line in done.stdout.splitlines():
-        if line.startswith("[release"):
-            av.log("      " + line)
-    if done.returncode != 0:
-        raise SystemExit(f"release.sh {tag} failed ({done.returncode}):\n{(done.stdout + done.stderr)[-2000:]}")
-    shutil.rmtree(WORK / f"release-work-{tag}", ignore_errors=True)
+def release(clone: Path, tag: str, old: str) -> str:
+    """Make a scratch release in the scratch clone: change the version `old` to the tag, commit all, and tag.
+
+    Return the revision of the tag.
+    """
+    version = tag.removeprefix("v")
+    pyproject = (clone / "pyproject.toml").read_text()
+    assert pyproject.count(f'version = "{old}"') == 1, "pyproject.toml names its version once"
+    (clone / "pyproject.toml").write_text(pyproject.replace(f'version = "{old}"', f'version = "{version}"'))
+    lock = (clone / "uv.lock").read_text()
+    entry = f'name = "minix"\nversion = "{old}"\n'
+    assert lock.count(entry) == 1, "uv.lock names the version of minix once"
+    (clone / "uv.lock").write_text(lock.replace(entry, f'name = "minix"\nversion = "{version}"\n'))
+    g(clone, "add", "-A")
+    g(clone, "commit", "-q", "-m", f"Scratch release {tag}")
+    g(clone, "tag", tag)
     return g(clone, "rev-parse", f"{tag}^{{commit}}").strip()
 
 
 def make_releases(clone: Path, minix: Path, config: Path) -> None:
     """R1 is `main` as it is. R2 is one scratch commit on top of R1: the new pin of pynix and the marker file."""
-    FACTS["r1"] = release(clone, R1, config)
+    FACTS["r1"] = release(clone, R1, VERSION)
     flake = (clone / "flake.nix").read_text()
     assert flake.count(PYNIX_OLD) == 1, "flake.nix names the pynix tag once"
     (clone / "flake.nix").write_text(flake.replace(PYNIX_OLD, PYNIX_NEW))
@@ -272,18 +276,10 @@ def make_releases(clone: Path, minix: Path, config: Path) -> None:
     (clone / "lib/home.nix").write_text(home.replace(HOME_NIX_ANCHOR, HOME_NIX_ANCHOR + HOME_NIX_ADD))
     # The lock names only the public URL: the channel maps it to the scratch repository while the lock is made.
     av.host(["nix", *av.FEATURES, "flake", "update", "pynix"], cwd=clone, env=channel_env(config))
-    g(clone, "add", "-A")
-    g(
-        clone,
-        "commit",
-        "-q",
-        "-m",
-        "Scratch change for opt:minix-update: pin pynix-v0.7.0-rc.93, add the release marker file",
-    )
-    FACTS["r2"] = release(clone, R2, config)
-    g(clone, "push", "-q", str(minix), R1, R2, f"{R2}^{{commit}}:refs/heads/release")
-    FACTS["release_branch"] = g(minix, "rev-parse", "refs/heads/release").strip()
-    av.check("repos", "the branch release of the scratch minix is at R2", FACTS["r2"], FACTS["release_branch"])
+    FACTS["r2"] = release(clone, R2, R1.removeprefix("v"))
+    g(clone, "push", "-q", str(minix), R1, R2)
+    found = [g(minix, "rev-parse", f"{tag}^{{commit}}").strip() for tag in (R1, R2)]
+    av.check("repos", "the scratch minix has the two releases", [FACTS["r1"], FACTS["r2"]], found)
 
 
 def prove_channel(config: Path, pynix: Path) -> None:
@@ -324,7 +320,7 @@ def scratch_tags(folder: Path) -> list[str]:
     packed = folder / "packed-refs"
     if packed.is_file():
         names += [line.split()[-1] for line in packed.read_text().splitlines() if line and line[0] not in "#^"]
-    return sorted(n for n in names if re.search(r"rc\.9[0-9]$", n))
+    return sorted(n for n in names if re.search(r"rc\.?9[0-9]$", n))
 
 
 def prove_cache(before: dict[str, str]) -> None:
@@ -403,6 +399,13 @@ def build_home(ws: Path, name: str, config: Path) -> tuple[Path, Path]:
     return compiler, Path(out)
 
 
+def move_tag(ws: Path) -> None:
+    """Move the pin of minix in the stub from the tag of R1 to the tag of R2, as a learner does."""
+    stub = (ws / "flake.nix").read_text()
+    assert stub.count(f"refs/tags/{R1}") == 1, "the stub names the tag of R1 once"
+    (ws / "flake.nix").write_text(stub.replace(f"refs/tags/{R1}", f"refs/tags/{R2}"))
+
+
 def lock_of(ws: Path) -> dict:
     return json.loads((ws / "flake.lock").read_text())
 
@@ -426,8 +429,8 @@ def prepare_homes(r1_pkg: Path, config: Path) -> tuple[dict[str, Path], set[str]
     av.host(["nix", *av.FEATURES, "flake", "lock", "--offline"], cwd=ws1, env=env)
     av.check(
         "prepare",
-        "the lock of minix init holds R1 with ref=release",
-        (FACTS["r1"], "release"),
+        "the lock of minix init holds R1 with the tag of R1",
+        (FACTS["r1"], f"refs/tags/{R1}"),
         (lock_of(ws1)["nodes"]["minix"]["locked"]["rev"], lock_of(ws1)["nodes"]["minix"]["original"]["ref"]),
     )
     av.check(
@@ -441,9 +444,10 @@ def prepare_homes(r1_pkg: Path, config: Path) -> tuple[dict[str, Path], set[str]
     compiler1, home1 = build_home(ws1, "r1", config)
     outputs["r1"] = home1
     paths |= av.closure(compiler1) | av.closure(home1)
-    # R2: the same workspace after `minix update` (the host runs the command that the VM will run).
+    # R2: the same workspace after the learner moves the tag and runs `minix update` (the host runs what the VM will run).
     ws2 = WORK / "prep/r2"
     shutil.copytree(ws1, ws2, symlinks=True)
+    move_tag(ws2)
     update = av.host([str(r1_pkg / "bin/minix"), "update"], cwd=ws2, env=env, check_rc=False)
     FACTS["host_update_output"] = update.stdout + update.stderr
     av.log(f"   host `minix update` (exit {update.returncode}):")
@@ -496,7 +500,7 @@ def case_init(ctx: dict) -> None:
     lock = read_lock_vm()
     locked, original = lock["nodes"]["minix"]["locked"], lock["nodes"]["minix"]["original"]
     check("init", "the lock holds the revision of R1", FACTS["r1"], locked.get("rev"))
-    check("init", "the lock follows the branch release", "release", original.get("ref"))
+    check("init", "the lock follows the tag of R1", f"refs/tags/{R1}", original.get("ref"))
     check("init", "the lock names the public URL", MINIX_URL, original.get("url"))
     check(
         "init",
@@ -530,6 +534,7 @@ def case_apply1(ctx: dict) -> None:
 
 
 def case_update(ctx: dict) -> None:
+    av.sh(f"cd ~/minix && sed -i 's|refs/tags/{R1}|refs/tags/{R2}|' flake.nix", show=False)
     r = av.minix("update", "update")
     av.RESULTS["notes"]["update: full output"] = r.out
     av.check("update", "update exits 0", 0, r.rc)
@@ -567,7 +572,12 @@ def case_update(ctx: dict) -> None:
     av.check("update", "the VM output equals the output of the host", lines_of(FACTS["host_update_output"]), lines)
     ctx["lock_after_update"] = av.sh("cat ~/minix/flake.lock", show=False).out
     state = av.sh("cd ~/minix && git status --porcelain", show=False).out.strip()
-    av.check("update", "update changes only flake.lock in the tree", "M flake.lock", state)
+    av.check(
+        "update",
+        "update changes only flake.lock in the tree, besides the tag that the learner moved",
+        ["M flake.lock", "M flake.nix"],
+        sorted(line.strip() for line in state.splitlines()),
+    )
 
 
 def case_apply2(ctx: dict) -> None:
@@ -587,9 +597,7 @@ def case_apply2(ctx: dict) -> None:
     av.check("apply2", "the second apply exits 0", 0, again.rc)
     av.check("apply2", "the second apply says nothing to change", True, "nothing to change" in again.lines)
     saved = av.sh("cd ~/minix && git log -1 --format=%s; git status --porcelain", show=False).lines
-    av.check(
-        "apply2", "the apply saved flake.lock and left a clean tree", True, len(saved) == 1 and "flake.lock" in saved[0]
-    )
+    av.check("apply2", "the apply saved the pin and left a clean tree", 1, len(saved))
 
 
 def case_again(ctx: dict) -> None:
