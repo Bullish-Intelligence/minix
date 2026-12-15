@@ -78,27 +78,9 @@ in
       uv run --no-sync pytest tests
     '';
 
-    # The pair of `pynix_hm` with Home Manager and nixpkgs, and the reference homes (the pair check moved here from the
-    # release job). The check evaluates homes through `lib.home`, so every commit proves that the pair holds.
-    # It has its own scratch and log folders, so it can run beside `test:full`.
-    "check:pair".input.testee = {
-      timeout_s = 1800;
-      reads = [
-        "scripts/check_nix.py" "flake.nix" "flake.lock" "pyproject.toml" "uv.lock" "README.md" "lib/**" "nix/**" "src/**"
-        "tests/fixtures/**"
-      ];
-    };
-    "check:pair".exec = ''
-      set -o pipefail
-      out="''${TESTEE_RUN_DIR:-.devenv/state}"
-      mkdir -p "$out"
-      export MINIX_WORK="$out/check-pair-work"
-      export MINIX_LOGS="$out/check-pair-logs"
-      uv run --no-sync python scripts/check_nix.py reference pair lockpair
-    '';
-
-    # All tests, then the Nix checks of `scripts/check_nix.py`: the reference drvPaths, the guard lines, the pair check,
-    # and one `Input` on Home Manager. The Nix evaluation takes minutes, so the limit is explicit.
+    # All tests, then the Nix checks of `scripts/check_nix.py`: the reference drvPaths, the guard lines, the pair checks
+    # (`pair` and `lockpair`: every commit proves that `pynix_hm` agrees with Home Manager and nixpkgs), and one `Input` on
+    # Home Manager. The Nix evaluation takes minutes, so the limit is explicit.
     "test:full".input.testee.timeout_s = 1800;
     "test:full".input.testee.ignores = unread ++ vmScripts;
     "test:full".exec = ''

@@ -23,5 +23,5 @@ the package metadata. No document and no test names the current version.
 
 ## The pair check
 
-Every commit proves the pair of `pynix_hm` with the pinned Home Manager and nixpkgs. The Testee task `check:pair` runs
-it. A release needs a green verify, so it needs this proof.
+Every commit proves the pair of `pynix_hm` with the pinned Home Manager and nixpkgs. The checks `pair` and `lockpair` of
+`scripts/check_nix.py` run in the Testee task `test:full`. A release needs a green verify, so it needs this proof.

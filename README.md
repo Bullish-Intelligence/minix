@@ -257,7 +257,8 @@ devenv shell -- pm-stack cycle minix VERSION
 `VERSION` has no `v`. The command opens a release lane, sets the version in `pyproject.toml` and `uv.lock`, renames
 `## Unreleased` to `## VERSION (YYYY-MM-DD)` and adds an empty `## Unreleased`, verifies, lands on `main`, and pushes
 the tag `vVERSION`. The version lives only in `pyproject.toml` and `CHANGELOG.md`. The code reads it from the package
-metadata. Every commit proves the pair of `pynix_hm` with Home Manager and nixpkgs through the Testee task `check:pair`.
+metadata. Every commit proves the pair of `pynix_hm` with Home Manager and nixpkgs: the Testee task `test:full` runs the checks
+`pair` and `lockpair` of `scripts/check_nix.py`.
 `minix init` pins the tag of the running minix, so a release tag never moves.
 
 ## Contributing

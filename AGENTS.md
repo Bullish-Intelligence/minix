@@ -17,7 +17,8 @@ instructions, and `CLAUDE.md` is a symlink to this file.
 
 - Release with `devenv shell -- pm-stack cycle minix VERSION` from the main checkout. Use the `stack-release` skill.
 - The version lives only in `pyproject.toml` and `CHANGELOG.md` (decision 056). Name no current version in code, docs, or tests.
-- `testee verify` runs the pair check as the task `check:pair`.
+- `testee verify` proves the pair of `pynix_hm` with Home Manager and nixpkgs: `test:full` runs the checks `pair` and
+  `lockpair` of `scripts/check_nix.py`.
 
 ## Project configuration
 

@@ -15,8 +15,7 @@ The checks (the reference drvPaths come from the spikes SG35 and SG42c):
   could not find stop the evaluation with one line. A file that Git does not know stops it too.
 - `pair`: a `pynix_hm` that records another Home Manager or nixpkgs stops the evaluation and names both pairs.
 - `lockpair`: the Home Manager and the nixpkgs that the locked `pynix_hm` records are the ones of `flake.lock`, and
-  Home Manager follows the nixpkgs of the lock. The task `check:pair` runs `reference`, `pair`, and `lockpair`, so every
-  commit proves the pair.
+  Home Manager follows the nixpkgs of the lock. The task `test:full` runs it, so every commit proves the pair.
 - `input`: `Input(...)` on Home Manager. The typed classes of the input package and a native module give one drvPath.
 - `advanced`: `Force`, `Before`, `After`, and `Order` of `nixdantic` work inside `options=[...]` (L128).
 - `unit_hatch`: a second piece with the same unit name adds keys to the unit of a `Service` (I7). `X-SwitchMethod` joins
