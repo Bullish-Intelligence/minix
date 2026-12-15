@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.8.0 (2026-12-14)
+
 ### Changed
 
 - `minix init` and the stub pin the release tag of the running minix, `?ref=refs/tags/vX.Y.Z`. The `release` branch
